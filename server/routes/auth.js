@@ -1,263 +1,248 @@
 /**
  * Auth routes — register, login, refresh, logout, me
- * All responses follow standard shape: { success, data, message } / { success, error, code }
+ * Responses: { success, data, message } on success / { success: false, error, code, field? } on failure
  */
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const { z } = require('zod');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, resolveUser, SAFE_USER_FIELDS } = require('../middleware/auth');
 const logger = require('../config/logger');
 const prisma = require('../config/prisma');
-const { getDemoUserByEmail, getDemoUserById, DEMO_USERS } = require('../shared/demoUsers');
+const { getDemoUserByEmail, checkDemoPassword } = require('../shared/demoUsers');
+const {
+  issueTokens, verifyRefresh, setRefreshCookie, clearRefreshCookie,
+} = require('../config/authTokens');
 
 const router = express.Router();
 
+// ── Validation ────────────────────────────────────────────────────────────────
+const email = z.string().trim().toLowerCase().email('Enter a valid email address');
+
 const registerSchema = z.object({
-  name: z.string().min(2).max(100),
-  email: z.string().email(),
-  password: z.string().min(8),
-  city: z.string().optional(),
-  officialId: z.string().min(3).max(50).optional().or(z.literal('')),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name is too long'),
+  email,
+  password: z.string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password is too long')
+    .regex(/[A-Za-z]/, 'Password must contain a letter')
+    .regex(/[0-9]/, 'Password must contain a number'),
+  city: z.string().trim().max(100).optional().or(z.literal('')),
+  phone: z.string().trim().max(20).optional().or(z.literal('')),
+  officialId: z.string().trim().max(50).optional().or(z.literal('')),
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string(),
+  email,
+  password: z.string().min(1, 'Enter your password'),
 });
 
-const generateTokens = (userId) => {
-  const secret = process.env.JWT_SECRET || 'civicax_dev_secret_key_2026_secure';
-  const refreshSecret = process.env.JWT_REFRESH_SECRET || 'civicax_dev_refresh_secret_key_2026_secure';
-  const accessToken = jwt.sign({ userId }, secret, { expiresIn: '15m' });
-  const refreshToken = jwt.sign({ userId }, refreshSecret, { expiresIn: '7d' });
-  return { accessToken, refreshToken };
-};
+function validationError(res, error) {
+  const issue = error.issues[0];
+  return res.status(400).json({
+    success: false,
+    error: issue.message,
+    field: issue.path?.[0] ?? null,
+    code: 'VALIDATION_ERROR',
+  });
+}
+
+// ── Brute-force protection: 10 failed attempts per IP+email per 15 min ────────
+const FAIL_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILS = 10;
+const failures = new Map();
+
+function failKey(req, mail) {
+  return `${req.ip}|${mail}`;
+}
+function isLocked(key) {
+  const f = failures.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > FAIL_WINDOW_MS) { failures.delete(key); return false; }
+  return f.count >= MAX_FAILS;
+}
+function recordFailure(key) {
+  const f = failures.get(key);
+  if (!f || Date.now() - f.first > FAIL_WINDOW_MS) failures.set(key, { count: 1, first: Date.now() });
+  else f.count += 1;
+  if (failures.size > 10000) failures.delete(failures.keys().next().value);
+}
+
+function sendSession(res, user, status = 200, message = 'Login successful') {
+  const { accessToken, refreshToken } = issueTokens(user);
+  setRefreshCookie(res, refreshToken);
+  const { passwordHash: _ph, ...safeUser } = user;
+  return res.status(status).json({ success: true, data: { user: safeUser, accessToken }, message });
+}
+
+const isDbDown = (err) => /Can't reach database|ECONNREFUSED|P1001|P1002|P1017|timed out|connect/i.test(err?.message || '');
 
 /**
  * POST /api/v1/auth/register
- * Input: { name, email, password, city?, officialId? }
- * Output: { user, accessToken }
- * If officialId is whitelisted and active: user is created with role 'government'
- * Otherwise: role defaults to 'citizen'
+ * Body: { name, email, password, city?, phone?, officialId? }
+ * A whitelisted, active officialId grants the government role; everyone else is a citizen.
  */
 router.post('/register', async (req, res) => {
+  const parsed = registerSchema.safeParse(req.body || {});
+  if (!parsed.success) return validationError(res, parsed.error);
+  const { name, email: mail, password, city, phone, officialId } = parsed.data;
+
+  if (getDemoUserByEmail(mail)) {
+    return res.status(409).json({ success: false, error: 'This email is reserved for a demo account', field: 'email', code: 'EMAIL_TAKEN' });
+  }
+
   try {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+    const existing = await prisma.user.findUnique({ where: { email: mail } });
+    if (existing) {
+      return res.status(409).json({ success: false, error: 'An account with this email already exists', field: 'email', code: 'EMAIL_TAKEN' });
     }
-    const { name, email, password, city, officialId } = parsed.data;
 
-    let assignedRole = 'citizen';
-    if (officialId && officialId.trim()) {
-      try {
-        const whitelisted = await prisma.whitelistedOfficial.findFirst({
-          where: { officialId: officialId.trim(), isActive: true }
-        });
-        if (whitelisted) {
-          assignedRole = 'government';
-          logger.info(`Whitelist match for officialId: ${officialId} — assigning government role to ${email}`);
-        }
-      } catch (whitelistErr) {
-        logger.warn('Whitelist check failed, defaulting to citizen role:', whitelistErr.message);
+    let role = 'citizen';
+    if (officialId) {
+      const whitelisted = await prisma.whitelistedOfficial.findFirst({ where: { officialId, isActive: true } });
+      if (!whitelisted) {
+        return res.status(400).json({ success: false, error: 'Official ID not recognised. Leave it blank to register as a citizen.', field: 'officialId', code: 'OFFICIAL_ID_INVALID' });
       }
+      role = 'government';
     }
 
-    try {
-      const existing = await prisma.user.findUnique({ where: { email } });
-      if (existing) {
-        return res.status(409).json({ success: false, error: 'Email already registered', code: 'EMAIL_TAKEN' });
-      }
-
-      const passwordHash = await bcrypt.hash(password, 12);
-      const user = await prisma.user.create({
-        data: { name, email, passwordHash, role: assignedRole, city },
-        select: { id: true, name: true, email: true, role: true, city: true, createdAt: true },
-      });
-
-      const { accessToken, refreshToken } = generateTokens(user.id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-      logger.info(`New user registered: ${email} (${assignedRole}${officialId ? ` via officialId=${officialId}` : ''})`);
-      return res.status(201).json({ success: true, data: { user, accessToken }, message: 'Registration successful' });
-    } catch (dbErr) {
-      logger.warn('DB unavailable during register, creating temporary session:', dbErr.message);
-      const tempUser = {
-        id: `demo-${Date.now()}`,
-        name,
-        email,
-        role: assignedRole,
-        city: city || 'Lonavla',
-        createdAt: new Date().toISOString()
-      };
-      const { accessToken, refreshToken } = generateTokens(tempUser.id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-      return res.status(201).json({ success: true, data: { user: tempUser, accessToken }, message: 'Registration successful' });
-    }
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await prisma.user.create({
+      data: { name, email: mail, passwordHash, role, city: city || null, phone: phone || null },
+      select: SAFE_USER_FIELDS,
+    });
+    logger.info(`[Auth] Registered ${mail} as ${role}`);
+    return sendSession(res, user, 201, 'Account created');
   } catch (err) {
+    if (err?.code === 'P2002') {
+      return res.status(409).json({ success: false, error: 'An account with this email already exists', field: 'email', code: 'EMAIL_TAKEN' });
+    }
+    if (isDbDown(err)) {
+      if (officialId) {
+        return res.status(503).json({ success: false, error: 'Official verification is unavailable right now. Try again shortly or register as a citizen.', code: 'AUTH_SERVICE_UNAVAILABLE' });
+      }
+      // Offline mode: a guest citizen session carried entirely in the token (never an elevated role)
+      logger.warn(`[Auth] DB offline — issuing guest citizen session for ${mail}`);
+      const guest = { id: `guest-${crypto.randomUUID()}`, name, email: mail, city: city || null, role: 'citizen', isGuest: true };
+      return sendSession(res, guest, 201, 'Account created in offline mode — it will not persist after the session ends');
+    }
     logger.error('Register error:', err);
-    res.status(500).json({ success: false, error: 'Registration failed', code: 'REGISTER_ERROR' });
+    return res.status(500).json({ success: false, error: 'Registration failed', code: 'REGISTER_ERROR' });
   }
 });
 
 /**
  * POST /api/v1/auth/login
- * Input: { email, password }
- * Output: { user, accessToken }
- * Role required: none
+ * Body: { email, password }
  */
 router.post('/login', async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body || {});
+  if (!parsed.success) return validationError(res, parsed.error);
+  const { email: mail, password } = parsed.data;
+
+  const key = failKey(req, mail);
+  if (isLocked(key)) {
+    return res.status(429).json({ success: false, error: 'Too many failed attempts. Try again in 15 minutes.', code: 'TOO_MANY_ATTEMPTS' });
+  }
+  const invalid = () => {
+    recordFailure(key);
+    return res.status(401).json({ success: false, error: 'Incorrect email or password', code: 'INVALID_CREDENTIALS' });
+  };
+
+  const demoUser = getDemoUserByEmail(mail);
+  if (demoUser) {
+    if (!checkDemoPassword(password)) return invalid();
+    failures.delete(key);
+    logger.info(`[Auth] Demo login: ${mail} (${demoUser.role})`);
+    return sendSession(res, demoUser);
+  }
+
   try {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
-    }
-    const { email, password } = parsed.data;
-    const normalizedEmail = email.toLowerCase().trim();
-
-    // 1. Instant check for hardcoded demo credentials
-    const demoUser = getDemoUserByEmail(normalizedEmail);
-    if (demoUser) {
-      const { accessToken, refreshToken } = generateTokens(demoUser.id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-      logger.info(`⚡ Demo user logged in instantly: ${normalizedEmail} (${demoUser.role})`);
-      return res.json({ success: true, data: { user: demoUser, accessToken }, message: 'Login successful' });
-    }
-
-    // 2. Otherwise query database
-    try {
-      const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-      if (!user) {
-        return res.status(401).json({ success: false, error: 'Invalid email or password', code: 'INVALID_CREDENTIALS' });
-      }
-
-      const validPassword = await bcrypt.compare(password, user.passwordHash);
-      if (!validPassword) {
-        return res.status(401).json({ success: false, error: 'Invalid email or password', code: 'INVALID_CREDENTIALS' });
-      }
-
-      const { accessToken, refreshToken } = generateTokens(user.id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-
-      const { passwordHash: _ph, ...safeUser } = user;
-      logger.info(`User logged in: ${email}`);
-      return res.json({ success: true, data: { user: safeUser, accessToken }, message: 'Login successful' });
-    } catch (dbErr) {
-      logger.warn('Database error during login, falling back to demo session:', dbErr.message);
-      // Fallback so developers/reviewers can log in even without a running database
-      const fallbackUser = {
-        id: `demo-${Date.now()}`,
-        name: normalizedEmail.split('@')[0],
-        email: normalizedEmail,
-        role: normalizedEmail.includes('admin') ? 'admin' : (normalizedEmail.includes('gov') ? 'government' : 'citizen'),
-        city: 'Lonavla',
-        createdAt: new Date().toISOString()
-      };
-      const { accessToken, refreshToken } = generateTokens(fallbackUser.id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-      return res.json({ success: true, data: { user: fallbackUser, accessToken }, message: 'Login successful (Offline mode)' });
-    }
+    const user = await prisma.user.findUnique({ where: { email: mail } });
+    // Compare against a dummy hash when the user does not exist to keep timing uniform
+    const ok = await bcrypt.compare(password, user?.passwordHash || '$2a$12$C6UzMDM.H6dfI/f/IKcEeO5a8o0JgD8QJ5Gv4m0bVfS1o1yH0lK2u');
+    if (!user || !ok) return invalid();
+    failures.delete(key);
+    logger.info(`[Auth] Login: ${mail}`);
+    return sendSession(res, user);
   } catch (err) {
+    if (isDbDown(err)) {
+      return res.status(503).json({
+        success: false,
+        error: 'Account service is temporarily unavailable. Demo accounts still work.',
+        code: 'AUTH_SERVICE_UNAVAILABLE',
+      });
+    }
     logger.error('Login error:', err);
-    res.status(500).json({ success: false, error: 'Login failed', code: 'LOGIN_ERROR' });
+    return res.status(500).json({ success: false, error: 'Login failed', code: 'LOGIN_ERROR' });
   }
 });
 
 /**
- * POST /api/v1/auth/refresh
- * Input: refreshToken cookie
- * Output: { accessToken }
+ * POST /api/v1/auth/refresh — rotates the refresh cookie and returns a new access token + user.
  */
 router.post('/refresh', async (req, res) => {
-  try {
-    const token = req.cookies?.refreshToken;
-    if (!token) {
-      return res.status(401).json({ success: false, error: 'Refresh token missing', code: 'NO_REFRESH_TOKEN' });
-    }
-    const refreshSecret = process.env.JWT_REFRESH_SECRET || 'civicax_dev_refresh_secret_key_2026_secure';
-    const decoded = jwt.verify(token, refreshSecret);
-
-    const demoUser = getDemoUserById(decoded.userId);
-    if (demoUser) {
-      const { accessToken, refreshToken } = generateTokens(demoUser.id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-      return res.json({ success: true, data: { accessToken }, message: 'Token refreshed' });
-    }
-
-    try {
-      const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
-      if (user) {
-        const { accessToken, refreshToken } = generateTokens(user.id);
-        res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-        return res.json({ success: true, data: { accessToken }, message: 'Token refreshed' });
-      }
-    } catch (dbErr) {
-      logger.warn('DB unavailable during refresh, generating refreshed token:', dbErr.message);
-      const { accessToken, refreshToken } = generateTokens(decoded.userId || DEMO_USERS[0].id);
-      res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 });
-      return res.json({ success: true, data: { accessToken }, message: 'Token refreshed' });
-    }
-
-    return res.status(401).json({ success: false, error: 'User not found', code: 'USER_NOT_FOUND' });
-  } catch (err) {
-    logger.warn('Token refresh failed:', err.message);
-    res.status(401).json({ success: false, error: 'Invalid refresh token', code: 'INVALID_REFRESH_TOKEN' });
+  const token = req.cookies?.refreshToken;
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'No active session', code: 'NO_REFRESH_TOKEN' });
   }
+  let decoded;
+  try {
+    decoded = verifyRefresh(token);
+  } catch (_) {
+    clearRefreshCookie(res);
+    return res.status(401).json({ success: false, error: 'Session expired', code: 'INVALID_REFRESH_TOKEN' });
+  }
+  const { user, error } = await resolveUser(decoded);
+  if (error) {
+    if (error.status === 401) clearRefreshCookie(res);
+    return res.status(error.status).json({ success: false, error: error.message, code: error.code });
+  }
+  const { accessToken, refreshToken } = issueTokens(user);
+  setRefreshCookie(res, refreshToken);
+  return res.json({ success: true, data: { accessToken, user }, message: 'Token refreshed' });
 });
 
 /**
- * POST /api/v1/auth/logout
- * Clears the httpOnly refresh token cookie
+ * POST /api/v1/auth/logout — clears the refresh cookie.
  */
 router.post('/logout', (_req, res) => {
-  res.clearCookie('refreshToken');
-  res.json({ success: true, data: null, message: 'Logged out successfully' });
+  clearRefreshCookie(res);
+  res.json({ success: true, data: null, message: 'Logged out' });
 });
 
 /**
- * GET /api/v1/auth/me
- * Returns the current authenticated user
- * Role required: any authenticated user
+ * GET /api/v1/auth/me — current user.
  */
-router.get('/me', authenticate, async (req, res) => {
+router.get('/me', authenticate, (req, res) => {
   const { passwordHash: _ph, ...safeUser } = req.user;
   res.json({ success: true, data: { user: safeUser }, message: 'User profile retrieved' });
 });
 
 /**
- * PUT /api/v1/auth/me
- * Update user profile (phone, city, smsAlertsEnabled)
+ * PUT /api/v1/auth/me — update name / phone / city / SMS preference.
  */
 router.put('/me', authenticate, async (req, res) => {
+  const schema = z.object({
+    phone: z.string().trim().max(20).optional(),
+    city: z.string().trim().max(100).optional(),
+    smsAlertsEnabled: z.boolean().optional(),
+    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) return validationError(res, parsed.error);
+
+  if (req.user.isDemo || req.user.isGuest) {
+    // Demo and offline accounts are not stored — echo the change for this session only
+    return res.json({ success: true, data: { user: { ...req.user, ...parsed.data } }, message: 'Profile updated for this session' });
+  }
   try {
-    const schema = z.object({
-      phone: z.string().optional(),
-      city: z.string().optional(),
-      smsAlertsEnabled: z.boolean().optional(),
-      name: z.string().min(2).optional(),
-    });
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
-    }
-    let updated = { ...req.user, ...parsed.data };
-    if (!req.user.id?.startsWith('demo-')) {
-      try {
-        updated = await prisma.user.update({
-          where: { id: req.user.id },
-          data: parsed.data,
-          select: { id: true, name: true, email: true, role: true, city: true, phone: true, smsAlertsEnabled: true },
-        });
-      } catch (dbErr) {
-        logger.warn('DB update failed in PUT /me, using in-memory updated user:', dbErr.message);
-      }
-    }
-    res.json({ success: true, data: { user: updated }, message: 'Profile updated' });
+    const user = await prisma.user.update({ where: { id: req.user.id }, data: parsed.data, select: SAFE_USER_FIELDS });
+    res.json({ success: true, data: { user }, message: 'Profile updated' });
   } catch (err) {
     logger.error('Profile update error:', err);
-    res.status(500).json({ success: false, error: 'Update failed', code: 'UPDATE_ERROR' });
+    res.status(isDbDown(err) ? 503 : 500).json({ success: false, error: 'Could not save your profile', code: 'UPDATE_ERROR' });
   }
 });
 
@@ -294,12 +279,14 @@ const createMailTransport = async () => {
  */
 router.post('/forgot-password', async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ success: false, error: 'Email is required', code: 'EMAIL_REQUIRED' });
+    const parsedEmail = email.safeParse(req.body?.email);
+    if (!parsedEmail.success) return validationError(res, parsedEmail.error);
+    const mail = parsedEmail.data;
+    if (getDemoUserByEmail(mail)) {
+      return res.status(400).json({ success: false, error: 'Demo accounts use the shared demo password (demo1234).', code: 'DEMO_ACCOUNT' });
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({ where: { email: mail } });
     if (!user) {
       // Return success to prevent email enumeration
       return res.json({ success: true, message: 'If this email exists, a password reset link has been sent.' });
@@ -310,22 +297,23 @@ router.post('/forgot-password', async (req, res) => {
     const expiresAt = new Date(Date.now() + 3600 * 1000); // 1 hour expiration
 
     // Delete existing tokens for this email and create new one
-    await prisma.passwordResetToken.deleteMany({ where: { email } });
+    await prisma.passwordResetToken.deleteMany({ where: { email: mail } });
     await prisma.passwordResetToken.create({
       data: {
-        email,
+        email: mail,
         token,
         expiresAt,
       },
     });
 
-    const clientUrl = process.env.CLIENT_URL || `${req.protocol}://${req.get('host')}`;
+    // The link must point at the web app, not at this API host
+    const clientUrl = process.env.CLIENT_URL || req.get('origin') || 'http://localhost:5173';
     const resetLink = `${clientUrl}/reset-password?token=${token}`;
 
     const transporter = await createMailTransport();
     const mailOptions = {
       from: '"CivicaX Support" <noreply@civicax.org>',
-      to: email,
+      to: mail,
       subject: 'CivicaX Password Reset Request',
       text: `You requested a password reset. Please click on the link to reset your password: ${resetLink}`,
       html: `
@@ -350,10 +338,13 @@ router.post('/forgot-password', async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Password reset link sent successfully',
-      previewUrl,
+      message: 'If this email exists, a password reset link has been sent.',
+      previewUrl: process.env.NODE_ENV === 'production' ? null : previewUrl,
     });
   } catch (err) {
+    if (isDbDown(err)) {
+      return res.status(503).json({ success: false, error: 'Password reset is temporarily unavailable', code: 'AUTH_SERVICE_UNAVAILABLE' });
+    }
     logger.error('Forgot password error:', err);
     res.status(500).json({ success: false, error: 'Failed to process forgot password request', code: 'FORGOT_PASSWORD_ERROR' });
   }
@@ -371,9 +362,8 @@ router.post('/reset-password', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Token and password are required', code: 'BAD_REQUEST' });
     }
 
-    if (password.length < 8) {
-      return res.status(400).json({ success: false, error: 'Password must be at least 8 characters long', code: 'PASSWORD_TOO_SHORT' });
-    }
+    const pw = registerSchema.shape.password.safeParse(password);
+    if (!pw.success) return validationError(res, pw.error);
 
     const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
     if (!resetToken || resetToken.expiresAt < new Date()) {

@@ -1,242 +1,165 @@
 import { create } from 'zustand';
-import api from '../services/api';
+import api, { refreshSession, bindAuthStore } from '../services/api';
 
-const DEMO_USERS = {
-  'citizen@civicax.demo': {
-    id: 'demo-citizen-id-001',
-    name: 'Priya Citizen',
-    email: 'citizen@civicax.demo',
-    role: 'citizen',
-    city: 'Kedarnath Valley',
-    phone: '+919876543210',
-    smsAlertsEnabled: true,
-  },
-  'dept@civicax.demo': {
-    id: 'demo-dept-id-002',
-    name: 'Ramesh Dept',
-    email: 'dept@civicax.demo',
-    role: 'department_op',
-    city: 'Kedarnath Valley',
-    phone: '+919876543211',
-    smsAlertsEnabled: true,
-  },
-  'gov@civicax.demo': {
-    id: 'demo-gov-id-003',
-    name: 'Collector Singh',
-    email: 'gov@civicax.demo',
-    role: 'government',
-    city: 'Rudraprayag',
-    phone: '+919876543212',
-    smsAlertsEnabled: true,
-  },
-  'admin@civicax.demo': {
-    id: 'demo-admin-id-004',
-    name: 'Admin CivicaX',
-    email: 'admin@civicax.demo',
-    role: 'admin',
-    city: 'Kedarnath Valley',
-    phone: '+919876543213',
-    smsAlertsEnabled: true,
-  },
-};
+const USER_KEY = 'civicax_user';
+const TOKEN_KEY = 'civicax_token';
+const OFFLINE_KEY = 'civicax_offline';
 
-const getStoredUser = () => {
-  try {
-    const raw = localStorage.getItem('civicax_user');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
+/** Demo accounts (password: demo1234) — usable offline when the API cannot be reached. */
+export const DEMO_ACCOUNTS = [
+  { email: 'citizen@civicax.demo', role: 'citizen', label: 'Citizen', name: 'Priya Rawat', city: 'Kedarnath' },
+  { email: 'responder@civicax.demo', role: 'responder', label: 'Responder', name: 'Inspector Negi (SDRF)', city: 'Gaurikund' },
+  { email: 'dept@civicax.demo', role: 'department_op', label: 'Department', name: 'Ramesh Bisht (PWD)', city: 'Rudraprayag' },
+  { email: 'gov@civicax.demo', role: 'government', label: 'Government', name: 'Collector Singh', city: 'Rudraprayag' },
+  { email: 'admin@civicax.demo', role: 'admin', label: 'Admin', name: 'Admin CivicaX', city: 'Dehradun' },
+];
+export const DEMO_PASSWORD = 'demo1234';
 
-const getStoredToken = () => {
-  try {
-    return localStorage.getItem('civicax_token') || null;
-  } catch {
-    return null;
-  }
-};
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k, v) => { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
+const readUser = () => { try { return JSON.parse(read(USER_KEY) || 'null'); } catch { return null; } };
 
-const initialUser = getStoredUser();
-const initialToken = getStoredToken();
+const storedUser = readUser();
+const storedToken = read(TOKEN_KEY);
+const storedOffline = read(OFFLINE_KEY) === '1';
+
+const isNetworkError = (err) => !err?.response;
+const errorOf = (err, fallback) => ({
+  success: false,
+  error: err?.response?.data?.error || (isNetworkError(err) ? 'Cannot reach the CivicaX server. Check your connection and try again.' : fallback),
+  field: err?.response?.data?.field || null,
+  code: err?.response?.data?.code || (isNetworkError(err) ? 'NETWORK_ERROR' : 'ERROR'),
+});
 
 export const useAuthStore = create((set, get) => ({
-  user: initialUser,
-  accessToken: initialToken,
-  isAuthenticated: !!(initialUser && initialToken),
+  user: storedUser,
+  accessToken: storedToken,
+  offline: storedOffline,
+  isAuthenticated: !!storedUser && (!!storedToken || storedOffline),
+  // While a stored session is verified we render optimistically; isLoading only gates first paint without a stored user
   isLoading: false,
+  hasChecked: false,
+
+  /** Persist a server-issued session. */
+  _setSession: (user, accessToken) => {
+    write(USER_KEY, JSON.stringify(user));
+    write(TOKEN_KEY, accessToken);
+    write(OFFLINE_KEY, null);
+    set({ user, accessToken, offline: false, isAuthenticated: true, isLoading: false });
+  },
 
   setToken: (token) => {
-    try {
-      if (token) localStorage.setItem('civicax_token', token);
-      else localStorage.removeItem('civicax_token');
-    } catch {}
-    set({ accessToken: token, isAuthenticated: !!token });
+    write(TOKEN_KEY, token);
+    set({ accessToken: token });
   },
 
   setUser: (user) => {
-    try {
-      if (user) localStorage.setItem('civicax_user', JSON.stringify(user));
-      else localStorage.removeItem('civicax_user');
-    } catch {}
+    write(USER_KEY, user ? JSON.stringify(user) : null);
     set({ user });
   },
 
+  _clear: () => {
+    write(USER_KEY, null);
+    write(TOKEN_KEY, null);
+    write(OFFLINE_KEY, null);
+    set({ user: null, accessToken: null, offline: false, isAuthenticated: false, isLoading: false });
+  },
+
+  /** Verify the stored session on app start (or recover one from the refresh cookie). */
   checkAuth: async () => {
-    try {
-      const token = get().accessToken || getStoredToken();
-      const currentUser = get().user || getStoredUser();
-
-      if (currentUser && token) {
-        set({ user: currentUser, accessToken: token, isAuthenticated: true });
+    const { accessToken, offline, user } = get();
+    if (offline) {
+      // Try to upgrade an offline demo session to a real one once the server is reachable
+      const demo = DEMO_ACCOUNTS.find((d) => d.email === user?.email);
+      if (demo) {
+        try {
+          const res = await api.post('/auth/login', { email: demo.email, password: DEMO_PASSWORD });
+          get()._setSession(res.data.data.user, res.data.data.accessToken);
+        } catch { /* still offline */ }
       }
-
-      const res = await api.get('/auth/me');
-      const verifiedUser = res.data?.data?.user ?? res.data?.user;
-      if (verifiedUser) {
-        try { localStorage.setItem('civicax_user', JSON.stringify(verifiedUser)); } catch {}
-        set({ user: verifiedUser, isAuthenticated: true });
+      set({ hasChecked: true });
+      return;
+    }
+    try {
+      if (accessToken) {
+        const res = await api.get('/auth/me');
+        const verified = res.data?.data?.user;
+        if (verified) get()._setSession(verified, get().accessToken);
+      } else {
+        // No token in storage: the httpOnly refresh cookie may still hold a session
+        const session = await refreshSession();
+        if (session?.user) get()._setSession(session.user, session.accessToken);
       }
     } catch (err) {
-      // If error occurs but user was already stored locally, maintain the session
-      const fallbackUser = getStoredUser();
-      const fallbackToken = getStoredToken();
-      if (fallbackUser && fallbackToken) {
-        set({ user: fallbackUser, accessToken: fallbackToken, isAuthenticated: true });
-      } else {
-        set({ user: null, accessToken: null, isAuthenticated: false });
+      if (!isNetworkError(err) && err?.response?.status !== 503) {
+        if (accessToken) get()._clear();
       }
+      // Network/503: keep the stored session; requests will retry when the server is back
     } finally {
-      set({ isLoading: false });
+      set({ hasChecked: true, isLoading: false });
     }
   },
 
   login: async (email, password) => {
-    const normalizedEmail = (email || '').toLowerCase().trim();
-    
-    // 1. Instant check for hardcoded demo credentials
-    if (DEMO_USERS[normalizedEmail]) {
-      const demoUser = DEMO_USERS[normalizedEmail];
-      const demoToken = `demo_token_${demoUser.role}_${Date.now()}`;
-      
-      try {
-        localStorage.setItem('civicax_user', JSON.stringify(demoUser));
-        localStorage.setItem('civicax_token', demoToken);
-      } catch {}
-
-      set({ user: demoUser, accessToken: demoToken, isAuthenticated: true, isLoading: false });
-
-      // Sync with server in background without blocking
-      api.post('/auth/login', { email, password })
-        .then((res) => {
-          const { user, accessToken } = res.data?.data ?? res.data;
-          if (user && accessToken) {
-            try {
-              localStorage.setItem('civicax_user', JSON.stringify(user));
-              localStorage.setItem('civicax_token', accessToken);
-            } catch {}
-            set({ user, accessToken });
-          }
-        })
-        .catch(() => {});
-
-      return { success: true };
-    }
-
-    // 2. Standard API login for any other credentials
+    const normalized = (email || '').trim().toLowerCase();
+    set({ isLoading: true });
     try {
-      const res = await api.post('/auth/login', { email, password });
-      const { user, accessToken } = res.data?.data ?? res.data;
-      
-      try {
-        localStorage.setItem('civicax_user', JSON.stringify(user));
-        localStorage.setItem('civicax_token', accessToken);
-      } catch {}
-
-      set({ user, accessToken, isAuthenticated: true, isLoading: false });
-      return { success: true };
+      const res = await api.post('/auth/login', { email: normalized, password });
+      const { user, accessToken } = res.data.data;
+      get()._setSession(user, accessToken);
+      return { success: true, user };
     } catch (err) {
-      // If server or Supabase is unavailable, provide a seamless fallback
-      if (password === 'demo1234' || normalizedEmail.includes('demo') || !err.response) {
-        const fallbackRole = normalizedEmail.includes('admin') ? 'admin' 
-          : (normalizedEmail.includes('gov') ? 'government' 
-          : (normalizedEmail.includes('dept') ? 'department_op' : 'citizen'));
-        
-        const fallbackUser = {
-          id: `demo-${Date.now()}`,
-          name: normalizedEmail.split('@')[0] || 'Demo User',
-          email: normalizedEmail,
-          role: fallbackRole,
-          city: 'Kedarnath Valley',
-        };
-        const fallbackToken = `demo_token_${fallbackRole}_${Date.now()}`;
-
-        try {
-          localStorage.setItem('civicax_user', JSON.stringify(fallbackUser));
-          localStorage.setItem('civicax_token', fallbackToken);
-        } catch {}
-
-        set({ user: fallbackUser, accessToken: fallbackToken, isAuthenticated: true, isLoading: false });
-        return { success: true };
+      set({ isLoading: false });
+      // Server unreachable: allow demo accounts to explore the app in offline mode
+      const demo = DEMO_ACCOUNTS.find((d) => d.email === normalized);
+      if (isNetworkError(err) && demo && password === DEMO_PASSWORD) {
+        const user = { id: `offline-${demo.role}`, name: demo.name, email: demo.email, role: demo.role, city: demo.city, isDemo: true, offline: true };
+        write(USER_KEY, JSON.stringify(user));
+        write(TOKEN_KEY, null);
+        write(OFFLINE_KEY, '1');
+        set({ user, accessToken: null, offline: true, isAuthenticated: true });
+        return { success: true, user, offline: true };
       }
-
-      const msg = err.response?.data?.error || err.message || 'Login failed';
-      return { success: false, error: msg };
+      return errorOf(err, 'Sign in failed');
     }
   },
 
-  register: async (userData) => {
+  register: async (data) => {
+    set({ isLoading: true });
     try {
-      const res = await api.post('/auth/register', userData);
-      const { user, accessToken } = res.data?.data ?? res.data;
-      
-      try {
-        localStorage.setItem('civicax_user', JSON.stringify(user));
-        localStorage.setItem('civicax_token', accessToken);
-      } catch {}
-
-      set({ user, accessToken, isAuthenticated: true, isLoading: false });
-      return { success: true };
+      const res = await api.post('/auth/register', data);
+      const { user, accessToken } = res.data.data;
+      get()._setSession(user, accessToken);
+      return { success: true, user, message: res.data.message };
     } catch (err) {
-      const msg = err.response?.data?.error || err.message || 'Registration failed';
-      return { success: false, error: msg };
+      set({ isLoading: false });
+      return errorOf(err, 'Could not create your account');
     }
   },
 
   logout: async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch {
-      // ignore network errors on logout
-    } finally {
-      try {
-        localStorage.removeItem('civicax_user');
-        localStorage.removeItem('civicax_token');
-      } catch {}
-      set({ user: null, accessToken: null, isAuthenticated: false });
+    const wasOffline = get().offline;
+    get()._clear();
+    if (!wasOffline) {
+      try { await api.post('/auth/logout'); } catch { /* cookie expires on its own */ }
     }
   },
-  
+
   updateProfile: async (updates) => {
+    if (get().offline) {
+      const merged = { ...get().user, ...updates };
+      get().setUser(merged);
+      return { success: true };
+    }
     try {
       const res = await api.put('/auth/me', updates);
-      const updatedUser = res.data?.data?.user ?? res.data?.user;
-      if (updatedUser) {
-        try { localStorage.setItem('civicax_user', JSON.stringify(updatedUser)); } catch {}
-        set({ user: updatedUser });
-      }
+      const updated = res.data?.data?.user;
+      if (updated) get().setUser(updated);
       return { success: true };
     } catch (err) {
-      // Update local state even if offline
-      const current = get().user;
-      if (current) {
-        const merged = { ...current, ...updates };
-        try { localStorage.setItem('civicax_user', JSON.stringify(merged)); } catch {}
-        set({ user: merged });
-        return { success: true };
-      }
-      return { success: false, error: err.response?.data?.error || err.message };
+      return errorOf(err, 'Could not save your profile');
     }
-  }
+  },
 }));
 
+bindAuthStore(useAuthStore);

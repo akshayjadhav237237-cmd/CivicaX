@@ -29,7 +29,7 @@ router.post('/resource-estimate', async (req, res) => {
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
     const result = calculateResources(parsed.data);
     await prisma.auditLog.create({
@@ -50,7 +50,7 @@ router.put('/safe-zones/:id/activate', async (req, res) => {
   try {
     const schema = z.object({ status: z.enum(['available', 'activated', 'at_capacity']) });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+    if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
 
     const safeZone = await prisma.safeZone.update({
       where: { id: req.params.id },

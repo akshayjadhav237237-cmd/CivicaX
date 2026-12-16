@@ -30,6 +30,8 @@ const { pipelineIntervalMs } = require('../shared/kedarnath.config');
 
 // Track last run result for the /flood-risk endpoint to serve instantly
 let _lastRiskResult = null;
+let _lastRaw = null;
+let _firstRun = null; // promise of the first cycle, so API callers can await it
 let _isRunning = false;
 let _lastRunTime = null;
 let _lastDuration = null;
@@ -72,10 +74,11 @@ async function runDisasterPipeline(io) {
     const fetchDuration = ((Date.now() - fetchStart) / 1000).toFixed(1);
     logger.info(`[Pipeline] Timing: API Fetch took ${fetchDuration}s`);
 
-    // Extract values — use fallbacks for any rejected promises
+    // Extract values — a rejected fetch becomes an explicit "unavailable" record.
+    // Never substitute plausible-looking numbers: the engine grades missing data itself.
     const rain = rainResult.status === 'fulfilled'
       ? rainResult.value
-      : { source: 'open_meteo', currentMmHr: 0, forecast24hTotal: 0, error: rainResult.reason?.message };
+      : { source: 'open_meteo', currentMmHr: null, forecast24hTotal: null, hourlySeries: [], error: rainResult.reason?.message };
 
     const gpm = gpmResult.status === 'fulfilled'
       ? gpmResult.value
@@ -83,23 +86,25 @@ async function runDisasterPipeline(io) {
 
     const soil = soilResult.status === 'fulfilled'
       ? soilResult.value
-      : { source: 'default_fallback', soilMoistureM3: 0.35, saturationPct: 78, status: 'near_saturation', fallbackReason: soilResult.reason?.message };
+      : { source: 'unavailable', soilMoistureM3: null, fallbackReason: soilResult.reason?.message };
 
     const terrain = terrainResult.status === 'fulfilled'
       ? terrainResult.value
-      : { source: 'hardcoded_fallback', valleySlope: 0.08, minElev: 895, maxElev: 3583, riverBedElev: 3583 };
+      : { source: 'hardcoded_fallback', valleySlope: 0.08 };
 
     const waterways = waterwaysResult.status === 'fulfilled'
       ? waterwaysResult.value
       : { source: 'overpass', riverGeometry: null, error: waterwaysResult.reason?.message };
 
+    _lastRaw = { rain, gpm, soil, terrain, waterways, fetchedAt: new Date().toISOString() };
+
     // Log fetch summary
     logger.info(
       `[Pipeline] Data fetch complete | ` +
-      `Rain: ${rain.source}(${rain.currentMmHr?.toFixed(1) ?? 'n/a'}mm/hr) | ` +
+      `Rain: ${rain.source}(${rain.currentMmHr ?? 'n/a'}mm/hr) | ` +
       `GPM: ${gpm.source} | ` +
-      `Soil: ${soil.source}(${soil.soilMoistureM3?.toFixed(3)}m³/m³) | ` +
-      `Terrain: ${terrain.source}(slope=${terrain.valleySlope?.toFixed(4)}) | ` +
+      `Soil: ${soil.source}(${soil.soilMoistureM3 ?? 'n/a'}m³/m³) | ` +
+      `Terrain: ${terrain.source}(slope=${terrain.valleySlope ?? 'n/a'}) | ` +
       `OSM: ${waterways.riverGeometry ? 'river OK' : 'no river'}`
     );
 
@@ -123,7 +128,7 @@ async function runDisasterPipeline(io) {
     _lastDuration = parseFloat(duration);
     _lastError = null;
     logger.info(
-      `[Pipeline] ✅ Cycle complete in ${duration}s | Score: ${riskResult.score}/100 | Level: ${riskResult.level.toUpperCase()} | Segments: ${riskResult.floodZoneRisks.length}`
+      `[Pipeline] ✅ Cycle complete in ${duration}s | Score: ${riskResult.score}/100 | Level: ${riskResult.level.toUpperCase()} | Streets: ${riskResult.floodZoneRisks.length} | Confidence: ${riskResult.confidence}`
     );
   } catch (err) {
     _lastError = err.message;
@@ -138,6 +143,22 @@ async function runDisasterPipeline(io) {
  * Returns null if no cycle has completed yet.
  */
 function getLastRiskResult() {
+  return _lastRiskResult;
+}
+
+/** Raw fetch results from the last cycle (for telemetry endpoints — no re-fetching). */
+function getLastRawInputs() {
+  return _lastRaw;
+}
+
+/**
+ * Latest result, running a cycle on demand if the pipeline has not produced one yet
+ * (e.g. right after boot, or when background services are disabled in tests).
+ */
+async function ensureRiskResult(io = null, timeoutMs = 20000) {
+  if (_lastRiskResult) return _lastRiskResult;
+  if (!_firstRun) _firstRun = runDisasterPipeline(io).finally(() => { _firstRun = null; });
+  await Promise.race([_firstRun, new Promise((r) => setTimeout(r, timeoutMs))]);
   return _lastRiskResult;
 }
 
@@ -165,7 +186,7 @@ function startPipeline(io) {
   logger.info(`[Pipeline] Starting disaster intelligence pipeline (interval: ${pipelineIntervalMs / 60000}min)`);
 
   // Run immediately on startup (after a short delay for DB to be ready)
-  setTimeout(() => runDisasterPipeline(io), 3000);
+  setTimeout(() => { if (!_lastRiskResult && !_isRunning) runDisasterPipeline(io); }, 3000);
 
   // Then run on interval
   const interval = setInterval(() => runDisasterPipeline(io), pipelineIntervalMs);
@@ -176,4 +197,4 @@ function startPipeline(io) {
   return interval;
 }
 
-module.exports = { startPipeline, runDisasterPipeline, getLastRiskResult, getPipelineStatus };
+module.exports = { startPipeline, runDisasterPipeline, getLastRiskResult, getLastRawInputs, ensureRiskResult, getPipelineStatus };

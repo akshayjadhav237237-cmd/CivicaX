@@ -61,7 +61,7 @@ router.post('/dispatch', govGuard, async (req, res) => {
   try {
     const parsed = dispatchSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const dispatch = await prisma.emergencyDispatch.create({
@@ -222,7 +222,7 @@ router.put('/grievances/:id/approve', govGuard, async (req, res) => {
   try {
     const parsed = approveSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const dept = await prisma.civicDepartment.findUnique({ where: { id: parsed.data.assignedDepartmentId } });

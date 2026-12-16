@@ -26,71 +26,70 @@ try { turf = require('@turf/turf'); } catch (_) { turf = null; }
 
 const router = express.Router();
 
-function getZonePredictionFallback(zoneId, zoneName) {
-  const zoneMatch = DEMO_ZONES_GEOJSON.features.find(f => f.properties.id === zoneId);
-  const name = zoneName || zoneMatch?.properties?.name || (zoneId ? `Zone ${zoneId}` : 'Kedarnath Basin');
-  const level = zoneMatch?.properties?.level || (DEMO_FLOOD_PREDICTION.alertLevel || 'red');
-  const metric = DEMO_FLOOD_PREDICTION.zoneMetrics?.find(m => m.zoneId === zoneId) || {
-    riskScore: zoneMatch?.properties?.floodRisk || 78.4,
-    discharge: zoneMatch?.properties?.riverDischarge || '420 m³/s',
-  };
+const engine = require('../modules/hydrology/engine');
+const { buildZonePrediction, resolveZone } = require('../modules/hydrology/floodOrchestrator');
+const { toFactors } = require('../modules/hydrology/floodEngine');
 
-  const rainfallRate = parseFloat(zoneMatch?.properties?.rainfall || 44.2);
-  const isOverflow = level === 'red' || level === 'orange';
-
-  return {
-    ...DEMO_FLOOD_PREDICTION,
-    zoneId: zoneId || 'zone-kedarnath-001',
-    zoneName: name,
-    alertLevel: level,
-    level,
-    score: metric.riskScore || 78.4,
-    riskScore: metric.riskScore || 78.4,
-    timestamp: new Date().toISOString(),
-    rainfall: {
-      current: rainfallRate,
-      forecast24h: 148.0,
-      unit: 'mm/hr',
-      source: 'NASA GPM (IMERG)',
-    },
-    soilMoisture: {
-      value: 0.380,
-      saturationPercent: 82.5,
-      source: 'NASA SMAP L3',
-    },
-    riverStatus: {
-      velocityMs: level === 'red' ? 3.45 : level === 'orange' ? 2.85 : 2.10,
-      velocityKmh: level === 'red' ? 12.4 : level === 'orange' ? 10.3 : 7.6,
-      dischargeM3s: parseFloat(metric.discharge) || 420.0,
-      capacityM3s: 280.0,
-      isOverflowing: isOverflow,
-      overflowRatio: isOverflow ? (level === 'red' ? 1.50 : 1.19) : 0.84,
-      overflowVolumeM3s: isOverflow ? 140.0 : 0,
-      etaMinutes: isOverflow ? (level === 'red' ? 14 : 28) : null,
-      force: level === 'red' ? 92 : 74,
-      explanation: isOverflow
-        ? `Mandakini river channel capacity exceeded in ${name}. Evacuation protocols active.`
-        : `River flow within normal embankments in ${name}.`,
-    },
-    runoff: {
-      runoffMM: 78.4,
-      runoffPercent: 83,
-      curveNumber: 88,
-      explanation: 'Steep Himalayan rocky slope with high saturation leads to immediate sheet runoff into Mandakini channel.',
-    },
-    populationAtRisk: zoneMatch?.properties?.populationAtRisk ?? (level === 'red' ? 4200 : level === 'orange' ? 1850 : 950),
-    resourcesNeeded: isOverflow ? {
-      rescueBoats: level === 'red' ? 6 : 3,
-      ambulances: level === 'red' ? 4 : 3,
-      reliefKits: level === 'red' ? 12600 : 5550,
-      evacuationBuses: level === 'red' ? 8 : 5,
-    } : null,
-    summary: DEMO_FLOOD_PREDICTION.aiSummary,
-    latest: DEMO_FLOOD_PREDICTION,
-    history: [DEMO_FLOOD_PREDICTION],
-  };
+/** Latest basin result from the pipeline; if none can be produced, an honest "no data" result. */
+async function currentBasinResult(req, timeoutMs = 8000) {
+  try {
+    const { ensureRiskResult } = require('../modules/pipeline');
+    const r = await ensureRiskResult(req.app.get('io'), timeoutMs);
+    if (r) return r;
+  } catch (err) {
+    logger.warn(`[emergency] pipeline unavailable: ${err.message}`);
+  }
+  const empty = engine.computeBasinRisk({});
+  return { ...empty, factors: toFactors(empty), floodZoneRisks: [], outlook: [], sources: empty.inputs.sources };
 }
 
+/** Synthesised alert from the engine when the database has none (offline mode). */
+function engineAlerts(result) {
+  if (!['orange', 'red'].includes(result.level)) return [];
+  const worst = result.zones.find((z) => z.id === result.worstZoneId);
+  return [{
+    id: `engine-${result.computedAt}`,
+    level: result.level,
+    title: result.level === 'red'
+      ? `CRITICAL FLOOD RISK — ${worst ? worst.name : 'Mandakini Basin'}`
+      : `Elevated flood alert — ${worst ? worst.name : 'Mandakini Basin'}`,
+    description: result.recommendation,
+    evacuationOrder: result.level === 'red',
+    isActive: true,
+    createdAt: result.computedAt,
+    source: 'hydrology_engine',
+    zone: { id: worst?.id || 'mandakini-basin', name: worst ? `${worst.name} (Zone ${worst.code})` : 'Mandakini River Basin' },
+  }];
+}
+
+/** Overlay live engine values onto a zone GeoJSON feature collection. */
+function overlayZones(featureCollection, result) {
+  return {
+    ...featureCollection,
+    features: (featureCollection.features || []).map((f) => {
+      const coords = f.geometry?.coordinates?.[0] || [];
+      const lat = coords.length ? coords.reduce((a, c) => a + c[1], 0) / coords.length : undefined;
+      const lng = coords.length ? coords.reduce((a, c) => a + c[0], 0) / coords.length : undefined;
+      const z = resolveZone(result, { zoneId: f.properties?.id, lat, lng });
+      return {
+        ...f,
+        properties: {
+          ...f.properties,
+          level: z.level,
+          engineZoneId: z.id,
+          floodRisk: z.hydraulicScore,
+          inundationDepth: `${z.depthAtZoneM.toFixed(2)} m`,
+          flowVelocity: `${z.velocityMs.toFixed(1)} m/s`,
+          riverDischarge: `${Math.round(z.peakDischargeM3s)} m³/s`,
+          rainfall: `${result.inputs.currentMmHr} mm/hr`,
+          evacuationOrder: z.level === 'red',
+          populationAtRisk: z.populationExposed,
+          updatedAt: result.computedAt,
+        },
+      };
+    }),
+  };
+}
 
 /**
  * GET /api/v1/emergency/zones
@@ -118,13 +117,15 @@ router.get('/zones', async (_req, res) => {
       res.set('Cache-Control', 'public, max-age=60');
       return res.json({ success: true, data: featureCollection, message: 'Zones retrieved' });
     }
-    // Return rich demo GeoJSON if DB is empty
+    // No zones in the DB: serve the Kedarnath street zones with live engine levels
+    const result = await currentBasinResult(_req, 4000);
     res.set('Cache-Control', 'public, max-age=60');
-    return res.json({ success: true, data: DEMO_ZONES_GEOJSON, message: 'Zones retrieved (demo mode)' });
+    return res.json({ success: true, data: overlayZones(DEMO_ZONES_GEOJSON, result), message: 'Zones retrieved (engine overlay)' });
   } catch (err) {
-    logger.warn('DB error fetching zones, returning demo zones:', err.message);
+    logger.warn('DB error fetching zones, using engine overlay:', err.message);
+    const result = await currentBasinResult(_req, 4000);
     res.set('Cache-Control', 'public, max-age=60');
-    res.json({ success: true, data: DEMO_ZONES_GEOJSON, message: 'Zones retrieved (demo mode)' });
+    res.json({ success: true, data: overlayZones(DEMO_ZONES_GEOJSON, result), message: 'Zones retrieved (engine overlay)' });
   }
 });
 
@@ -133,7 +134,7 @@ router.get('/zones', async (_req, res) => {
  * Returns all currently active emergency alerts sorted by severity (red first).
  * Role required: none (public)
  */
-router.get('/alerts/active', async (_req, res) => {
+router.get('/alerts/active', async (req, res) => {
   try {
     const levelOrder = { red: 0, orange: 1, yellow: 2, green: 3 };
     const alerts = await prisma.emergencyAlert.findMany({
@@ -145,10 +146,10 @@ router.get('/alerts/active', async (_req, res) => {
       const sorted = alerts.sort((a, b) => (levelOrder[a.level] ?? 4) - (levelOrder[b.level] ?? 4));
       return res.json({ success: true, data: sorted, message: 'Active alerts retrieved' });
     }
-    return res.json({ success: true, data: DEMO_ACTIVE_ALERTS, message: 'Active alerts retrieved (demo mode)' });
+    return res.json({ success: true, data: engineAlerts(await currentBasinResult(req, 4000)), message: 'Active alerts derived from the flood engine' });
   } catch (err) {
-    logger.warn('DB error fetching active alerts, returning demo alerts:', err.message);
-    res.json({ success: true, data: DEMO_ACTIVE_ALERTS, message: 'Active alerts retrieved (demo mode)' });
+    logger.warn('DB error fetching active alerts, deriving from engine:', err.message);
+    res.json({ success: true, data: engineAlerts(await currentBasinResult(req, 4000)), message: 'Active alerts derived from the flood engine' });
   }
 });
 
@@ -166,10 +167,10 @@ router.get('/alerts', async (req, res) => {
     if (alerts && alerts.length > 0) {
       return res.json({ success: true, data: alerts, message: 'Alerts retrieved' });
     }
-    return res.json({ success: true, data: DEMO_ACTIVE_ALERTS, message: 'Alerts retrieved (demo mode)' });
+    return res.json({ success: true, data: engineAlerts(await currentBasinResult(req, 4000)), message: 'Alerts derived from the flood engine' });
   } catch (err) {
-    logger.warn('DB error fetching alerts, returning demo alerts:', err.message);
-    res.json({ success: true, data: DEMO_ACTIVE_ALERTS, message: 'Alerts retrieved (demo mode)' });
+    logger.warn('DB error fetching alerts, deriving from engine:', err.message);
+    res.json({ success: true, data: engineAlerts(await currentBasinResult(req, 4000)), message: 'Alerts derived from the flood engine' });
   }
 });
 
@@ -207,7 +208,7 @@ router.post('/alerts', authenticate, roleGuard('government', 'admin'), async (re
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
 
     const alert = await prisma.emergencyAlert.create({
@@ -269,7 +270,7 @@ router.put('/alerts/:id', authenticate, roleGuard('government', 'admin'), async 
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
 
     const alert = await prisma.emergencyAlert.update({
@@ -413,120 +414,80 @@ router.get('/population-estimate', async (req, res) => {
  */
 router.get('/satellite', async (req, res) => {
   try {
-    const lat = parseFloat(req.query.lat) || 30.7346;
-    const lng = parseFloat(req.query.lng) || 79.0669;
+    const result = await currentBasinResult(req, 6000);
+    const { getLastRawInputs } = require('../modules/pipeline');
+    const raw = getLastRawInputs() || {};
+    const rain = raw.rain || {};
+    const gpm = raw.gpm || {};
+    const soil = raw.soil || {};
+    const terrain = raw.terrain || {};
+    const statusOf = (ok, degraded) => (ok ? 'online' : degraded ? 'degraded' : 'offline');
 
-    let openMeteoData = { currentMmHr: 44.2, forecast24hTotal: 148, temperature: 12.4, windSpeed: 38.5, source: 'open_meteo' };
-    let gpmData = { source: 'GPM_IMERG', mmPerHour: 44.2, granuleId: 'GPM_3IMERGHHL_LATE_RUN', granuleTime: new Date().toISOString() };
-    let smapData = { source: 'SMAP', soilMoistureM3: 0.380, saturationPct: 82.5, status: 'near_saturation' };
-    let srtmData = { valleySlope: 0.082, meanElevationM: 3540, resolution: '30m SRTM DEM', region: 'Kedarnath Valley / Mandakini Basin, Uttarakhand', source: 'USGS/SRTM' };
-
-    const withTimeout = (promise, ms = 1200) =>
-      Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
-
-    try {
-      const { fetchOpenMeteo } = require('../modules/satellite/openMeteo');
-      const om = await withTimeout(fetchOpenMeteo());
-      if (om && (om.currentMmHr !== undefined || om.forecast24hTotal !== undefined)) {
-        openMeteoData = { ...openMeteoData, ...om };
-      }
-    } catch (_) {}
-
-    try {
-      const { fetchGPMImerg } = require('../modules/satellite/gpmImerg');
-      const gpm = await withTimeout(fetchGPMImerg());
-      if (gpm && gpm.source !== 'unavailable') {
-        gpmData = { ...gpmData, ...gpm, mmPerHour: gpm.mmPerHour ?? 44.2 };
-      }
-    } catch (_) {}
-
-    try {
-      const { fetchSMAPSoil } = require('../modules/satellite/smapSoil');
-      const smap = await withTimeout(fetchSMAPSoil());
-      if (smap) {
-        smapData = { ...smapData, ...smap };
-      }
-    } catch (_) {}
-
-    try {
-      const { fetchSRTMElevation } = require('../modules/terrain/srtmElevation');
-      const srtm = await withTimeout(fetchSRTMElevation());
-      if (srtm) {
-        srtmData = { ...srtmData, ...srtm };
-      }
-    } catch (_) {}
+    const sources = [
+      { key: 'openMeteo', name: 'Open-Meteo forecast model', status: statusOf(!rain.error && typeof rain.currentMmHr === 'number'), detail: rain.error || 'Hourly precipitation, 72 h history + 48 h forecast', fetchedAt: rain.fetchedAt || null },
+      { key: 'gpm', name: 'NASA GPM IMERG', status: statusOf(typeof gpm.mmPerHour === 'number', gpm.source === 'GPM_IMERG'), detail: gpm.error || (gpm.granuleId ? `Granule ${gpm.granuleId}` : 'No granule'), fetchedAt: gpm.fetchedAt || null },
+      { key: 'smap', name: 'NASA SMAP L3 soil moisture', status: statusOf(soil.source === 'SMAP', false), detail: soil.fallbackReason || (soil.granuleDate ? `Granule ${soil.granuleDate}` : 'Satellite value'), fetchedAt: soil.fetchedAt || null },
+      { key: 'srtm', name: 'SRTM 30 m elevation', status: statusOf(terrain.source && terrain.source !== 'hardcoded_fallback', terrain.source === 'hardcoded_fallback'), detail: terrain.error || terrain.source || 'n/a', fetchedAt: terrain.fetchedAt || null },
+      { key: 'osm', name: 'OpenStreetMap river network', status: statusOf(raw.waterways?.source === 'overpass', raw.waterways?.source === 'fallback'), detail: raw.waterways?.error || raw.waterways?.source || 'n/a', fetchedAt: raw.waterways?.fetchedAt || null },
+    ];
+    const online = sources.filter((s) => s.status === 'online').length;
 
     const payload = {
-      status: 'nominal',
+      status: result.status,
+      confidence: result.confidence,
       constellationStatus: {
-        status: 'Active',
-        nominalPercent: 99.8,
-        uptime: '99.98%',
-        satellites: [
-          { name: 'NASA GPM Core', status: 'Active', nominal: '99.8%', orbit: 'LEO 407km', sensor: 'Dual-frequency DPR / GMI', latency: '2.8h' },
-          { name: 'NASA SMAP L3', status: 'Active', nominal: '99.8%', orbit: 'SSO 685km', sensor: 'L-band Radiometer (0.35 m³/m³)', latency: '3.1h' },
-          { name: 'Copernicus Sentinel-1', status: 'Active', nominal: '99.8%', orbit: 'SSO 693km', sensor: 'C-band SAR Surface Inundation', latency: '1.4h' },
-          { name: 'USGS SRTM 30m DEM', status: 'Active', nominal: '99.8%', orbit: 'Geostationary Grid', sensor: 'InSAR Topographic Terrain', latency: 'Real-time' },
-          { name: 'Open-Meteo High-Res', status: 'Active', nominal: '99.8%', orbit: 'Numerical Weather Model', sensor: 'ECMWF / GFS Radar Fusion', latency: '15m' },
-        ],
+        status: online === sources.length ? 'Active' : online > 0 ? 'Partial' : 'Offline',
+        onlineSources: online,
+        totalSources: sources.length,
+        satellites: sources,
       },
       gpmImerg: {
         name: 'GPM IMERG Precipitation',
-        precipitationRate: gpmData.mmPerHour ?? openMeteoData.currentMmHr ?? 42.5,
+        precipitationRate: typeof gpm.mmPerHour === 'number' ? gpm.mmPerHour : null,
         unit: 'mm/hr',
-        granuleId: gpmData.granuleId || 'GPM_3IMERGHHL_CURRENT',
-        granuleTime: gpmData.granuleTime || new Date().toISOString(),
-        status: 'Active / 99.8% nominal',
-        source: 'NASA GPM IMERG Late Run',
+        granuleId: gpm.granuleId || null,
+        granuleTime: gpm.granuleTime || null,
+        status: sources[1].status,
+        source: 'NASA GPM IMERG',
       },
       smapSoil: {
-        name: 'NASA SMAP Soil Moisture',
-        soilMoisture: smapData.soilMoistureM3 ?? 0.35,
-        saturationPct: smapData.saturationPct ?? 78,
+        name: 'Soil moisture',
+        soilMoisture: result.inputs.soilMoistureM3,
+        saturationPct: result.inputs.saturationPct,
         unit: 'm³/m³',
-        status: smapData.status ?? 'near_saturation',
-        badge: 'Active / 99.8% nominal',
-        source: 'NASA SMAP Level-3 Enhanced',
+        status: result.quality.soil,
+        source: result.inputs.sources.soil,
       },
       srtmElevation: {
         name: 'SRTM Elevation Profile',
-        region: srtmData.region || 'Lonavla-Khandala Ghats / Mandakini',
-        meanElevationM: srtmData.meanElevationM || 625,
-        valleySlope: srtmData.valleySlope ? `${(srtmData.valleySlope * 100).toFixed(1)}%` : '8.0%',
+        region: 'Kedarnath Valley / Mandakini Basin, Uttarakhand',
+        valleySlope: `${(result.inputs.slope * 100).toFixed(1)}%`,
+        minElevationM: terrain.minElev ?? null,
+        maxElevationM: terrain.maxElev ?? null,
         resolution: '30m SRTM DEM',
-        badge: 'Active / 99.8% nominal',
-        source: 'USGS / NASA SRTM 1-ArcSec',
+        status: result.quality.terrain,
+        source: result.inputs.sources.terrain,
       },
       openMeteo: {
         name: 'Open-Meteo Weather Model',
-        temperature: openMeteoData.temperature ?? 23.8,
-        currentRainMmHr: openMeteoData.currentMmHr ?? 42.5,
-        forecast24hMm: openMeteoData.forecast24hTotal ?? 148,
-        windSpeedKmh: openMeteoData.windSpeed ?? 28.5,
-        badge: 'Active / 99.8% nominal',
-        source: 'Open-Meteo NWP ECMWF Fusion',
+        temperature: rain.temperature ?? null,
+        currentRainMmHr: result.inputs.currentMmHr,
+        past6hMm: result.inputs.past6hMm,
+        forecast24hMm: result.inputs.forecast24hMm,
+        windSpeedKmh: rain.windSpeedKmh ?? null,
+        humidity: rain.humidity ?? null,
+        status: sources[0].status,
+        source: 'open_meteo',
       },
+      floodRisk: { score: result.score, level: result.level, computedAt: result.computedAt },
       timestamp: new Date().toISOString(),
     };
 
     res.set('Cache-Control', 'public, max-age=30');
-    res.json({ success: true, data: payload, message: 'Satellite telemetry feed active' });
+    res.json({ success: true, data: payload, message: `${online}/${sources.length} telemetry sources online` });
   } catch (err) {
     logger.error('Error fetching satellite feed:', err);
-    // Safe rich fallback so it NEVER fails or shows unavailable
-    res.json({
-      success: true,
-      data: {
-        status: 'nominal',
-        constellationStatus: { status: 'Active', nominalPercent: 99.8 },
-        gpmImerg: { name: 'GPM IMERG Precipitation', precipitationRate: 44.2, unit: 'mm/hr', source: 'NASA GPM IMERG Late Run', status: 'Active / 99.8% nominal' },
-        smapSoil: { name: 'NASA SMAP Soil Moisture', soilMoisture: 0.380, saturationPct: 82.5, unit: 'm³/m³', status: 'near_saturation', badge: 'Active / 99.8% nominal' },
-        srtmElevation: { name: 'SRTM Elevation Profile', meanElevationM: 3540, valleySlope: '8.2%', resolution: '30m SRTM DEM', badge: 'Active / 99.8% nominal' },
-        openMeteo: { name: 'Open-Meteo Weather Model', temperature: 12.4, currentRainMmHr: 44.2, forecast24hMm: 148, badge: 'Active / 99.8% nominal' },
-        timestamp: new Date().toISOString(),
-      },
-      message: 'Satellite telemetry retrieved from fallback pipeline',
-    });
+    res.status(500).json({ success: false, error: 'Failed to read satellite telemetry', code: 'TELEMETRY_ERROR' });
   }
 });
 
@@ -706,62 +667,86 @@ router.get('/satellite-status', async (req, res) => {
  * Returns the latest FloodSnapshot with full factor breakdown.
  * Role required: none (public)
  */
-router.get('/flood-risk', async (_req, res) => {
+router.get('/flood-risk', async (req, res) => {
   try {
     const { getLastRiskResult } = require('../modules/pipeline');
-    const cached = getLastRiskResult();
+    let result = getLastRiskResult();
+    let source = 'pipeline_cache';
 
-    if (cached) {
-      return res.set('Cache-Control', 'public, max-age=60').json({
-        success: true,
-        data: cached,
-        source: 'pipeline_cache',
-        message: 'Flood risk retrieved from pipeline cache',
-      });
+    if (!result) {
+      // Serve the latest persisted snapshot instantly while the first cycle runs
+      try {
+        const snapshot = await prisma.floodSnapshot.findFirst({ orderBy: { snapshotAt: 'desc' } });
+        if (snapshot && Date.now() - new Date(snapshot.snapshotAt).getTime() < 60 * 60 * 1000) {
+          const eng = snapshot.factorsJson?.engine || {};
+          return res.set('Cache-Control', 'public, max-age=30').json({
+            success: true,
+            data: {
+              score: snapshot.riskScore,
+              level: snapshot.riskLevel,
+              overflowDetected: snapshot.overflowDetected,
+              factors: snapshot.factorsJson,
+              recommendation: snapshot.recommendation,
+              zones: eng.zones || [],
+              runoff: eng.runoff || null,
+              confidence: eng.confidence ?? null,
+              driver: eng.driver || null,
+              sources: { rain: snapshot.rainSource, soil: snapshot.soilSource, terrain: snapshot.terrainSource },
+              computedAt: snapshot.snapshotAt,
+              snapshotId: snapshot.id,
+            },
+            source: 'database',
+            message: 'Flood risk retrieved from latest snapshot',
+          });
+        }
+      } catch (dbErr) {
+        logger.debug(`[flood-risk] snapshot lookup skipped: ${dbErr.message}`);
+      }
+      result = await currentBasinResult(req);
+      source = result.status === 'insufficient_data' ? 'engine_no_data' : 'pipeline_live';
     }
 
-    let snapshot = null;
-    try {
-      snapshot = await prisma.floodSnapshot.findFirst({
-        orderBy: { snapshotAt: 'desc' },
-      });
-    } catch (dbErr) {
-      logger.warn('[flood-risk] DB query error, using DEMO_FLOOD_PREDICTION:', dbErr.message);
-    }
-
-    if (snapshot) {
-      return res.set('Cache-Control', 'public, max-age=60').json({
-        success: true,
-        data: {
-          score: snapshot.riskScore,
-          level: snapshot.riskLevel,
-          overflowDetected: snapshot.overflowDetected,
-          factors: snapshot.factorsJson,
-          recommendation: snapshot.recommendation,
-          sources: {
-            rain: snapshot.rainSource,
-            soil: snapshot.soilSource,
-            terrain: snapshot.terrainSource,
-          },
-          computedAt: snapshot.snapshotAt,
-          snapshotId: snapshot.id,
-        },
-        source: 'database',
-        message: 'Flood risk retrieved from latest snapshot',
-      });
-    }
-
-    // Default fallback to DEMO_FLOOD_PREDICTION
-    res.set('Cache-Control', 'public, max-age=60').json({
+    const { floodZoneRisks, ...rest } = result;
+    res.set('Cache-Control', 'public, max-age=30').json({
       success: true,
-      data: DEMO_FLOOD_PREDICTION,
-      source: 'demo_fallback',
-      message: 'Flood risk retrieved (demo mode)',
+      data: { ...rest, segmentCount: floodZoneRisks?.length || 0 },
+      source,
+      message: 'Flood risk computed by the CivicaX hydrology engine',
     });
   } catch (err) {
-    logger.warn('Error fetching flood risk, using demo data:', err.message);
-    res.json({ success: true, data: DEMO_FLOOD_PREDICTION, source: 'demo_fallback' });
+    logger.error('Error fetching flood risk:', err);
+    res.status(500).json({ success: false, error: 'Failed to compute flood risk', code: 'ENGINE_ERROR' });
   }
+});
+
+/**
+ * POST /api/v1/emergency/flood-risk/simulate
+ * What-if run of the engine with user-supplied inputs (nothing is persisted or broadcast).
+ * Body: { currentMmHr, past6hMm?, next6hMm?, forecast24hMm, past72hMm?, soilMoistureM3?, slope?, stormHours? }
+ */
+const simulateSchema = z.object({
+  currentMmHr: z.coerce.number().min(0).max(300),
+  past6hMm: z.coerce.number().min(0).max(1000).optional(),
+  next6hMm: z.coerce.number().min(0).max(1000).optional(),
+  forecast24hMm: z.coerce.number().min(0).max(1500),
+  past72hMm: z.coerce.number().min(0).max(3000).optional(),
+  soilMoistureM3: z.coerce.number().min(0).max(0.6).optional(),
+  slope: z.coerce.number().min(0.001).max(1).optional(),
+  stormHours: z.coerce.number().min(1).max(12).optional(),
+});
+
+router.post('/flood-risk/simulate', (req, res) => {
+  const parsed = simulateSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
+  }
+  const b = parsed.data;
+  const result = engine.computeBasinRisk({
+    rain: { currentMmHr: b.currentMmHr, past6hMm: b.past6hMm, next6hMm: b.next6hMm, forecast24hMm: b.forecast24hMm, past72hMm: b.past72hMm, stormHours: b.stormHours, quality: 'observed', source: 'scenario' },
+    soil: b.soilMoistureM3 === undefined ? {} : { moistureM3: b.soilMoistureM3, quality: 'observed', source: 'scenario' },
+    terrain: { slope: b.slope ?? 0.08, quality: 'observed', source: 'scenario' },
+  });
+  res.json({ success: true, data: { ...result, factors: toFactors(result) }, message: 'Scenario simulated' });
 });
 
 /**
@@ -798,13 +783,14 @@ router.get('/flood-zones', async (req, res) => {
         },
       });
     } catch (dbErr) {
-      logger.warn('[flood-zones] floodZoneRisk table not found — migration pending:', dbErr.message);
-      return res.json({
-        success: true,
-        data: { type: 'FeatureCollection', features: [] },
-        meta: { total: 0, level: level || 'all', status: 'pending_migration' },
-        message: 'Flood zone table not yet created — redeploy will fix this',
-      });
+      logger.debug(`[flood-zones] DB unavailable, serving pipeline cache: ${dbErr.message}`);
+    }
+
+    if (!zones.length) {
+      const { getLastRiskResult } = require('../modules/pipeline');
+      zones = (getLastRiskResult()?.floodZoneRisks || [])
+        .filter((z) => !level || z.riskLevel === level)
+        .map((z) => ({ ...z, id: z.osmSegmentId, updatedAt: getLastRiskResult().computedAt }));
     }
 
     const featureCollection = {
@@ -904,126 +890,64 @@ router.get('/camera-feeds', async (_req, res) => {
  * Triggers a manual flood prediction cycle for a specific zone and returns the result.
  */
 router.post('/flood-prediction/trigger', async (req, res) => {
-  const { zoneId } = req.body;
-  let lat = parseFloat(req.body.lat);
-  let lng = parseFloat(req.body.lng);
-
+  const { zoneId } = req.body || {};
+  const lat = parseFloat(req.body?.lat);
+  const lng = parseFloat(req.body?.lng);
   if (!zoneId) {
     return res.status(400).json({ success: false, error: 'zoneId is required', code: 'VALIDATION_ERROR' });
   }
-
   try {
-    let zone = null;
-    try {
-      zone = await prisma.emergencyZone.findUnique({ where: { id: zoneId } });
-    } catch (_) {}
-
-    if (!zone) {
-      const match = DEMO_ZONES_GEOJSON.features.find(f => f.properties.id === zoneId);
-      if (match) {
-        zone = {
-          id: match.properties.id,
-          name: match.properties.name,
-          level: match.properties.level,
-          geojson: match.geometry,
-        };
-      }
-    }
-
-    const zoneName = zone?.name || zoneId;
-
-    if (!lat || !lng) {
-      const coords = zone?.geojson?.coordinates?.[0];
-      if (coords && coords.length > 0) {
-        if (Array.isArray(coords[0])) {
-          lng = coords[0][0];
-          lat = coords[0][1];
-        } else {
-          lng = coords[0];
-          lat = coords[1];
-        }
-      }
-    }
-
-    lat = lat || 30.735;
-    lng = lng || 79.067;
-
-    try {
-      const io = req.app.get('io');
-      const fresh = await floodPredict(lat, lng, zoneId, zoneName, io);
-      return res.json({
-        success: true,
-        data: fresh,
-        message: 'On-demand prediction triggered successfully',
-      });
-    } catch (orchErr) {
-      logger.warn('[flood-prediction/trigger] Engine fallback used:', orchErr.message);
-      const fallback = getZonePredictionFallback(zoneId, zoneName);
-      return res.json({
-        success: true,
-        data: fallback,
-        message: 'On-demand prediction retrieved from calibrated Mandakini fallback',
-      });
-    }
+    const { runDisasterPipeline } = require('../modules/pipeline');
+    const io = req.app.get('io');
+    await Promise.race([runDisasterPipeline(io), new Promise((r) => setTimeout(r, 20000))]);
+    const fresh = await floodPredict(Number.isFinite(lat) ? lat : undefined, Number.isFinite(lng) ? lng : undefined, zoneId, undefined, io);
+    res.json({ success: true, data: fresh, message: 'Prediction recomputed from fresh telemetry' });
   } catch (err) {
-    logger.error('[flood-prediction-trigger] Error:', err.message);
-    const fallback = getZonePredictionFallback(zoneId);
-    res.json({ success: true, data: fallback, message: 'Fallback prediction returned' });
+    logger.warn(`[flood-prediction/trigger] ${err.message}`);
+    const result = await currentBasinResult(req);
+    res.json({ success: true, data: buildZonePrediction(result, resolveZone(result, { zoneId, lat, lng }), { zoneId }), message: 'Prediction from latest engine state' });
   }
 });
 
 /**
  * GET /api/v1/emergency/flood-prediction/:zoneId
- * Returns latest prediction + last 6 for trend analysis.
- * Public — no auth required (read-only intelligence data).
+ * Latest engine prediction for a zone + recent persisted history (if a DB is attached).
  */
 router.get('/flood-prediction/:zoneId', async (req, res) => {
   const { zoneId } = req.params;
   try {
-    let latest = null;
-    let history = [];
+    let prediction;
     try {
-      [latest, history] = await Promise.all([
-        prisma.floodPrediction.findFirst({
-          where: { zoneId },
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.floodPrediction.findMany({
-          where: { zoneId },
-          orderBy: { createdAt: 'desc' },
-          take: 6,
-          select: { id: true, alertLevel: true, createdAt: true, predictionData: true },
-        }),
-      ]);
-    } catch (dbErr) {
-      logger.warn('[flood-prediction] DB error, using fallback:', dbErr.message);
+      prediction = await floodPredict(undefined, undefined, zoneId, undefined, req.app.get('io'));
+    } catch (_) {
+      const result = await currentBasinResult(req);
+      prediction = buildZonePrediction(result, resolveZone(result, { zoneId }), { zoneId });
     }
 
-    if (!latest) {
-      logger.info(`[flood-prediction] Providing calibrated Mandakini prediction for zone ${zoneId}`);
-      const fallback = getZonePredictionFallback(zoneId);
-      // Run on-demand update asynchronously without blocking the response
-      floodPredict(30.735, 79.067, zoneId, fallback.zoneName || zoneId).catch(() => {});
-      return res.json({
-        success: true,
-        data: fallback,
-        message: 'Prediction retrieved (calibrated live mode)',
+    let history = [];
+    try {
+      history = await prisma.floodPrediction.findMany({
+        where: { zoneId },
+        orderBy: { createdAt: 'desc' },
+        take: 6,
+        select: { id: true, alertLevel: true, createdAt: true, predictionData: true },
       });
-    }
+    } catch (_) { /* no DB */ }
 
     res.json({
       success: true,
       data: {
-        ...latest.predictionData,
-        latest:     latest.predictionData,
-        history:    history.map(h => ({ id: h.id, alertLevel: h.alertLevel, createdAt: h.createdAt, summary: h.predictionData?.summary })),
-        onDemand:   false,
+        ...prediction,
+        latest: prediction,
+        history: history.length
+          ? history.map((h) => ({ id: h.id, alertLevel: h.alertLevel, createdAt: h.createdAt, summary: h.predictionData?.summary }))
+          : [{ id: 'current', alertLevel: prediction.alertLevel, createdAt: prediction.timestamp, summary: prediction.summary }],
+        onDemand: false,
       },
     });
   } catch (err) {
     logger.error('[flood-prediction] Error:', err.message);
-    const fallback = getZonePredictionFallback(zoneId);
-    res.json({ success: true, data: fallback, message: 'Fallback prediction returned' });
+    res.status(500).json({ success: false, error: 'Failed to compute prediction', code: 'ENGINE_ERROR' });
   }
 });
 
@@ -1066,8 +990,16 @@ router.get('/flood-predictions/active', authenticate, roleGuard('government', 'a
       meta: { total: active.length, orange: active.filter(p => p.alertLevel === 'orange').length, red: active.filter(p => p.alertLevel === 'red').length },
     });
   } catch (err) {
-    logger.error('[flood-predictions/active] Error:', err.message);
-    res.status(500).json({ success: false, error: 'Failed to fetch active flood predictions', code: 'DB_ERROR' });
+    logger.warn(`[flood-predictions/active] DB unavailable, using engine zones: ${err.message}`);
+    const result = await currentBasinResult(_req);
+    const active = result.zones
+      .filter((z) => z.level === 'orange' || z.level === 'red')
+      .map((z) => buildZonePrediction(result, z));
+    res.json({
+      success: true,
+      data: active.map((p) => ({ ...p, createdAt: p.timestamp })),
+      meta: { total: active.length, orange: active.filter((p) => p.alertLevel === 'orange').length, red: active.filter((p) => p.alertLevel === 'red').length },
+    });
   }
 });
 

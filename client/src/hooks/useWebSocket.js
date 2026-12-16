@@ -5,7 +5,13 @@ import { useAlertStore } from '../stores/alertStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import toast from 'react-hot-toast';
 
-const WS_URL = (import.meta.env.VITE_WS_URL || 'https://civicax-production.up.railway.app').trim();
+// Explicit VITE_WS_URL → origin of an absolute VITE_API_BASE_URL → same origin (Vite dev proxy)
+const WS_URL = (() => {
+  if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL.trim();
+  const apiBase = import.meta.env.VITE_API_BASE_URL;
+  if (apiBase && /^https?:\/\//.test(apiBase)) return new URL(apiBase).origin;
+  return typeof window !== 'undefined' ? window.location.origin : undefined;
+})();
 
 export function useWebSocket() {
   const socketRef = useRef(null);

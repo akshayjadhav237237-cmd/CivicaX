@@ -9,7 +9,7 @@ const logger = require('../config/logger');
 const prisma = require('../config/prisma');
 
 const router = express.Router();
-const govGuard = [authenticate, roleGuard('government', 'admin')];
+const govGuard = [authenticate, roleGuard('government', 'admin', 'responder')];
 
 // ─── List Road Closures ──────────────────────────────────────────────────────
 
@@ -46,7 +46,7 @@ router.post('/closures', govGuard, async (req, res) => {
   try {
     const parsed = closureSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const closure = await prisma.roadClosure.create({

@@ -29,7 +29,7 @@ router.post('/trigger', async (req, res) => {
   try {
     const parsed = sosSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const { userId, latitude, longitude, message, phone } = parsed.data;
@@ -102,7 +102,7 @@ router.post('/trigger', async (req, res) => {
  * GET /api/v1/sos/active
  * Retrieve list of all active SOS signals.
  */
-router.get('/active', authenticate, roleGuard('government', 'admin'), async (req, res) => {
+router.get('/active', authenticate, roleGuard('government', 'admin', 'responder'), async (req, res) => {
   try {
     const signals = await prisma.sOSSignal.findMany({
       where: { status: 'active' },
@@ -122,7 +122,7 @@ router.get('/active', authenticate, roleGuard('government', 'admin'), async (req
  * PUT /api/v1/sos/:id/resolve
  * Resolve an active SOS alert.
  */
-router.put('/:id/resolve', authenticate, roleGuard('government', 'admin'), async (req, res) => {
+router.put('/:id/resolve', authenticate, roleGuard('government', 'admin', 'responder'), async (req, res) => {
   try {
     const { id } = req.params;
     const signal = await prisma.sOSSignal.update({

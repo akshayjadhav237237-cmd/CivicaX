@@ -90,7 +90,7 @@ router.post('/reports', optionalAuth, upload.array('images', 2), async (req, res
     };
     const parsed = reportSchema.safeParse(body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
 
     const images = req.files?.map(f => `/uploads/safety/${f.filename}`) || [];
@@ -154,7 +154,7 @@ router.put('/reports/:id', authenticate, roleGuard('government', 'admin'), async
   try {
     const schema = z.object({ status: z.enum(['pending', 'dispatched', 'resolved']) });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+    if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
 
     const report = await prisma.safetyReport.update({ where: { id: req.params.id }, data: parsed.data });
 

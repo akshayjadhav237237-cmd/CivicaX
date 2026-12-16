@@ -47,7 +47,7 @@ router.post('/', async (req, res) => {
   try {
     const parsed = volunteerSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const volunteer = await prisma.volunteer.create({

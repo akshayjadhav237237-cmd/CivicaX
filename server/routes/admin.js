@@ -53,7 +53,7 @@ router.post('/whitelist', adminGuard, async (req, res) => {
   try {
     const parsed = whitelist_schema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
     const existing = await prisma.whitelistedOfficial.findUnique({ where: { officialId: parsed.data.officialId } });
     if (existing) {
