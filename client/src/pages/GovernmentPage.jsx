@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Building2, Calculator, Users, ShieldAlert, Activity,
   CheckCircle, Plus, Satellite, ClipboardList,
@@ -6,8 +6,9 @@ import {
   Info, Zap, Clock, LayoutDashboard, FileText, MapPin, Radio
 } from 'lucide-react';
 
-import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
+import { useSharedSocket } from '../hooks/useWebSocket';
+import { useAuth } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
 import { GlassCard } from '../components/ui/GlassCard';
 import { GlassButton } from '../components/ui/GlassButton';
@@ -20,7 +21,8 @@ import { GovernmentAlertsFeed } from '../components/government/GovernmentAlertsF
 import { GovernmentDispatchModal } from '../components/government/GovernmentDispatchModal';
 import { GovernmentGrievanceQueue } from '../components/government/GovernmentGrievanceQueue';
 import ActiveFloodAlerts from '../components/government/ActiveFloodAlerts';
-import { io } from 'socket.io-client';
+import { SituationBriefingPanel } from '../components/government/SituationBriefingPanel';
+import { DamSafetyPanel } from '../components/government/DamSafetyPanel';
 import { GovernmentSituationMap } from '../components/government/GovernmentSituationMap';
 import { SatelliteImageryPanel } from '../components/satellite/SatelliteImageryPanel';
 
@@ -80,7 +82,9 @@ export function GovernmentPage() {
   const [activeTab, setActiveTab] = useState('situation');
   const [data, setData] = useState({ auditLogs: [], impact: null, safeZones: [] });
   const [isLoading, setIsLoading] = useState(true);
-  const [socket, setSocket] = useState(null);
+  const socket = useSharedSocket();
+  const { user } = useAuth();
+  const isGov = ['government', 'admin'].includes(user?.role);
   
   // Resource Calculator State — pure frontend, no API needed
   const [calcParams, setCalcParams] = useState({ population: '50000', disasterType: 'flood', severity: 'severe' });
@@ -142,7 +146,7 @@ export function GovernmentPage() {
     try {
       const r = await api.get('/government/dispatches');
       setDispatches(Array.isArray(r.data?.data) ? r.data.data : []);
-    } catch (_) {}
+    } catch { /* list stays empty */ }
     finally { setDispatchesLoading(false); }
   }, []);
 
@@ -167,13 +171,6 @@ export function GovernmentPage() {
     fetchZones();
     fetchDispatches();
 
-    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-    const s = io(API_BASE, { transports: ['websocket', 'polling'] });
-    setSocket(s);
-
-    return () => {
-      s.disconnect();
-    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -181,11 +178,15 @@ export function GovernmentPage() {
   const fetchGovData = async () => {
     setIsLoading(true);
     try {
-      const [auditRes, impactRes, safeRes] = await Promise.all([
-        api.get('/government/audit-log', { params: { limit: 10 } }),
+      // The audit log is for government/admin only; department staff skip it.
+      const [auditSet, impactSet, safeSet] = await Promise.allSettled([
+        isGov ? api.get('/government/audit-log', { params: { limit: 10 } }) : Promise.resolve({ data: { data: [] } }),
         api.get('/government/impact-summary'),
-        api.get('/emergency/safe-zones')
+        api.get('/emergency/safe-zones'),
       ]);
+      const ok = (r) => (r.status === 'fulfilled' ? r.value : { data: {} });
+      const auditRes = ok(auditSet), impactRes = ok(impactSet), safeRes = ok(safeSet);
+      if ([auditSet, impactSet, safeSet].some((r) => r.status === 'rejected')) toast.error('Some command center data could not be loaded');
       const rawLogs = auditRes.data?.data?.logs ?? auditRes.data?.logs ?? auditRes.data?.data ?? [];
       const logs = Array.isArray(rawLogs) ? rawLogs.map(log => ({
         ...log,
@@ -196,8 +197,6 @@ export function GovernmentPage() {
         impact: impactRes.data?.data ?? impactRes.data ?? null,
         safeZones: safeRes.data?.data ?? safeRes.data?.safeZones ?? safeRes.data ?? [],
       });
-    } catch (_err) {
-      toast.error('Failed to load command center data');
     } finally {
       setIsLoading(false);
     }
@@ -256,12 +255,14 @@ export function GovernmentPage() {
           <p className="text-slate-600">Unified dashboard for crisis management, resource allocation, and auditing.</p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
+          {isGov && (<>
           <GlassButton variant="ghost" onClick={() => handleDispatch()} className="flex-1 sm:flex-none whitespace-nowrap">
             <Truck size={16}/> Dispatch
           </GlassButton>
           <GlassButton variant="danger" onClick={() => setIsAlertModalOpen(true)} className="animate-pulse shadow-lg shadow-red-500/20 flex-1 sm:flex-none whitespace-nowrap">
             <Activity size={18} /> Broadcast Alert
           </GlassButton>
+          </>)}
         </div>
       </div>
 
@@ -331,6 +332,12 @@ export function GovernmentPage() {
           </h3>
           <GovernmentSituationMap socket={socket} />
         </GlassCard>
+      </div>
+
+      {/* AI situation briefing + dam safety */}
+      <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[3fr_2fr]">
+        <SituationBriefingPanel />
+        <DamSafetyPanel />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -496,7 +503,7 @@ export function GovernmentPage() {
       </div>
 
       {/* Active Flood Emergencies — live satellite intelligence */}
-      <ActiveFloodAlerts onDispatch={({ event, resources }) => handleDispatch(event)} />
+      <ActiveFloodAlerts onDispatch={({ event }) => handleDispatch(event)} />
 
       {/* Broadcast Alert Modal */}
       <GlassModal isOpen={isAlertModalOpen} onClose={() => setIsAlertModalOpen(false)} title="Broadcast Emergency Alert" size="md">

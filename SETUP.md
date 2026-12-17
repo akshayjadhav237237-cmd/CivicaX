@@ -26,7 +26,7 @@ Follow these steps to run the CivicaX platform locally.
    ```
 5. Seed the database with demo users, zones, and reports:
    ```bash
-   node seeds/seed.js
+   npm run seed
    ```
 6. Start the server (runs on `http://localhost:3001`):
    ```bash

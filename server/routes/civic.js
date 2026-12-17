@@ -11,6 +11,19 @@ const { authenticate, optionalAuth } = require('../middleware/auth');
 const { roleGuard } = require('../middleware/roleGuard');
 const logger = require('../config/logger');
 const prisma = require('../config/prisma');
+const { notifyUser } = require('../socket/emergencySocket');
+
+const CATEGORY_LABEL = {
+  pothole: 'Road damage', broken_streetlight: 'Streetlight outage', waste_management: 'Waste',
+  drainage: 'Drainage', water_supply: 'Water supply', other: 'Civic issue',
+};
+const STATUS_LABEL = { submitted: 'submitted', assigned: 'assigned', in_progress: 'in progress', resolved: 'resolved' };
+
+/** Department whose categories cover this one (automatic routing), if any. */
+async function routeDepartment(category) {
+  const depts = await prisma.civicDepartment.findMany();
+  return depts.find((d) => d.categories.includes(category)) || depts.find((d) => d.categories.includes('other')) || null;
+}
 
 const router = express.Router();
 
@@ -25,16 +38,15 @@ const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 }, fileFil
 
 const reportSchema = z.object({
   category: z.enum(['pothole', 'broken_streetlight', 'waste_management', 'drainage', 'water_supply', 'other']),
+  title: z.string().trim().min(3).max(140).optional(),
+  urgency: z.enum(['low', 'medium', 'high', 'critical']).optional().default('medium'),
   description: z.string().min(10),
   latitude: z.number(),
   longitude: z.number(),
   address: z.string().optional(),
 });
 
-const {
-  DEMO_CIVIC_REPORTS,
-  DEMO_CIVIC_STATS,
-} = require('../shared/mockData');
+const { DEMO_CIVIC_REPORTS, DEMO_CIVIC_STATS } = require('../shared/mockData');
 
 /**
  * GET /api/v1/civic/reports
@@ -60,16 +72,16 @@ router.get('/reports', optionalAuth, async (req, res) => {
       prisma.civicReport.count({ where }),
     ]);
 
-    if (reports && reports.length > 0) {
-      return res.json({ success: true, data: { reports, total, page: parseInt(page), limit: parseInt(limit) }, message: 'Reports retrieved' });
+    let upvoted = new Set();
+    if (req.user && reports.length) {
+      const mine = await prisma.civicReportUpvote.findMany({
+        where: { userId: req.user.id, reportId: { in: reports.map((r) => r.id) } },
+        select: { reportId: true },
+      });
+      upvoted = new Set(mine.map((u) => u.reportId));
     }
-    
-    // Filter demo reports
-    let filtered = DEMO_CIVIC_REPORTS;
-    if (category && category !== 'all') filtered = filtered.filter(r => r.category === category);
-    if (status && status !== 'all') filtered = filtered.filter(r => r.status === status);
-
-    return res.json({ success: true, data: { reports: filtered, total: filtered.length, page: 1, limit: 50 }, message: 'Reports retrieved (demo mode)' });
+    const shaped = reports.map((r) => ({ ...r, hasUpvoted: upvoted.has(r.id) }));
+    return res.json({ success: true, data: { reports: shaped, total, page: parseInt(page), limit: parseInt(limit) }, message: 'Reports retrieved' });
   } catch (err) {
     logger.warn('DB error fetching civic reports, returning demo reports:', err.message);
     res.json({ success: true, data: { reports: DEMO_CIVIC_REPORTS, total: DEMO_CIVIC_REPORTS.length, page: 1, limit: 50 }, message: 'Reports retrieved (demo mode)' });
@@ -95,22 +107,46 @@ router.post('/reports', authenticate, upload.array('images', 3), async (req, res
     }
 
     const images = req.files?.map(f => `/uploads/civic/${f.filename}`) || [];
-    // Generate a human-friendly report ID
-    const reportCount = await prisma.civicReport.count();
-    const reportCode = `CIV-2026-${String(reportCount + 1).padStart(5, '0')}`;
+    const dept = await routeDepartment(parsed.data.category);
+    const title = parsed.data.title || CATEGORY_LABEL[parsed.data.category];
 
-    const report = await prisma.civicReport.create({
-      data: { ...parsed.data, userId: req.user.id, images },
-      include: { user: { select: { id: true, name: true } } },
-    });
+    // Human-friendly code; retry if two reports race for the same number.
+    let report;
+    for (let attempt = 0; attempt < 5 && !report; attempt += 1) {
+      const n = (await prisma.civicReport.count()) + 1 + attempt;
+      const reportCode = `CIV-${new Date().getFullYear()}-${String(n).padStart(5, '0')}`;
+      try {
+        report = await prisma.civicReport.create({
+          data: {
+            ...parsed.data, title, reportCode, userId: req.user.id, images, upvotes: 1,
+            departmentId: dept?.id ?? null, status: dept ? 'assigned' : 'submitted',
+          },
+        });
+      } catch (e) {
+        if (e.code !== 'P2002') throw e;
+      }
+    }
+    if (!report) throw new Error('Could not allocate a report code');
+    await prisma.civicReportUpvote.create({ data: { reportId: report.id, userId: req.user.id } }).catch(() => {});
 
-    // Create initial timeline entry
     await prisma.civicReportTimeline.create({
       data: { reportId: report.id, status: 'submitted', note: 'Report submitted', changedById: req.user.id },
     });
+    if (dept) {
+      await prisma.civicReportTimeline.create({
+        data: { reportId: report.id, status: 'assigned', note: `Routed automatically to ${dept.name}`, changedById: null },
+      });
+    }
 
-    logger.info(`Civic report created: ${report.id} by ${req.user.email}`);
-    res.status(201).json({ success: true, data: { ...report, reportCode }, message: `Report ${reportCode} submitted successfully` });
+    const full = await prisma.civicReport.findUnique({
+      where: { id: report.id },
+      include: { user: { select: { id: true, name: true } }, department: true, timeline: { orderBy: { changedAt: 'asc' } } },
+    });
+    const io = req.app.get('io');
+    if (io) io.to('staff').emit('civic:new-report', { id: full.id, reportCode: full.reportCode, category: full.category, title: full.title, department: dept?.name });
+
+    logger.info(`Civic report created: ${report.reportCode} by ${req.user.email}${dept ? ` → ${dept.name}` : ''}`);
+    res.status(201).json({ success: true, data: { ...full, hasUpvoted: true }, message: `Report ${full.reportCode} submitted${dept ? ` and sent to ${dept.name}` : ''}` });
   } catch (err) {
     logger.error('Error creating civic report:', err);
     res.status(500).json({ success: false, error: 'Failed to create report', code: 'DB_ERROR' });
@@ -168,7 +204,7 @@ router.put('/reports/:id', authenticate, roleGuard('department_op', 'government'
   try {
     const schema = z.object({
       status: z.enum(['submitted', 'assigned', 'in_progress', 'resolved']).optional(),
-      departmentId: z.string().uuid().optional(),
+      departmentId: z.string().min(1).optional(),
       assignedOfficer: z.string().optional(),
       note: z.string().optional(),
     });
@@ -186,11 +222,20 @@ router.put('/reports/:id', authenticate, roleGuard('department_op', 'government'
 
     if (parsed.data.status) {
       await prisma.civicReportTimeline.create({
-        data: { reportId: report.id, status: parsed.data.status, note: note || `Status updated to ${parsed.data.status}`, changedById: req.user.id },
+        data: { reportId: report.id, status: parsed.data.status, note: note || `Status updated to ${STATUS_LABEL[parsed.data.status]}`, changedById: req.user.id },
+      });
+      await notifyUser(req.app.get('io'), prisma, report.userId, {
+        type: 'civic_update',
+        title: `Report ${report.reportCode || ''} is ${STATUS_LABEL[parsed.data.status]}`.replace('  ', ' '),
+        body: `${report.title || CATEGORY_LABEL[report.category]}${report.department ? ` · ${report.department.name}` : ''}${note ? ` — ${note}` : ''}`,
       });
     }
 
-    res.json({ success: true, data: report, message: 'Report updated' });
+    const full = await prisma.civicReport.findUnique({
+      where: { id: report.id },
+      include: { user: { select: { id: true, name: true } }, department: true, timeline: { orderBy: { changedAt: 'asc' } } },
+    });
+    res.json({ success: true, data: full, message: 'Report updated' });
   } catch (err) {
     logger.error('Error updating report:', err);
     res.status(500).json({ success: false, error: 'Failed to update report', code: 'DB_ERROR' });
@@ -237,7 +282,7 @@ router.get('/stats', async (_req, res) => {
       prisma.civicReport.count(),
     ]);
 
-    if (total > 0) {
+    {
       const resolved = await prisma.civicReport.findMany({
         where: { status: 'resolved', resolvedAt: { not: null } },
         select: { createdAt: true, resolvedAt: true },
@@ -248,8 +293,6 @@ router.get('/stats', async (_req, res) => {
 
       return res.json({ success: true, data: { total, byCategory, byStatus, avgResolutionHours }, message: 'Stats retrieved' });
     }
-
-    return res.json({ success: true, data: DEMO_CIVIC_STATS, message: 'Stats retrieved (demo mode)' });
   } catch (err) {
     logger.warn('Error fetching civic stats, returning demo stats:', err.message);
     res.json({ success: true, data: DEMO_CIVIC_STATS, message: 'Stats retrieved (demo mode)' });
@@ -400,6 +443,124 @@ router.post('/grievances/:id/feedback', authenticate, async (req, res) => {
   } catch (err) {
     logger.error('grievance feedback error:', err);
     res.status(500).json({ success: false, error: 'Failed to submit feedback' });
+  }
+});
+
+/**
+ * POST /api/v1/civic/reports/:id/upvote — toggle the caller's upvote ("me too").
+ */
+router.post('/reports/:id/upvote', authenticate, async (req, res) => {
+  try {
+    const key = { reportId_userId: { reportId: req.params.id, userId: req.user.id } };
+    const existing = await prisma.civicReportUpvote.findUnique({ where: key });
+    const report = await prisma.$transaction(async (tx) => {
+      if (existing) {
+        await tx.civicReportUpvote.delete({ where: key });
+        return tx.civicReport.update({ where: { id: req.params.id }, data: { upvotes: { decrement: 1 } } });
+      }
+      await tx.civicReportUpvote.create({ data: { reportId: req.params.id, userId: req.user.id } });
+      return tx.civicReport.update({ where: { id: req.params.id }, data: { upvotes: { increment: 1 } } });
+    });
+    res.json({ success: true, data: { id: report.id, upvotes: Math.max(0, report.upvotes), hasUpvoted: !existing } });
+  } catch (err) {
+    if (err.code === 'P2025' || err.code === 'P2003') return res.status(404).json({ success: false, error: 'Report not found' });
+    logger.error('upvote error:', err);
+    res.status(500).json({ success: false, error: 'Could not record your upvote' });
+  }
+});
+
+const GRIEVANCE_STAFF = ['department_op', 'government', 'admin'];
+const GRIEVANCE_FLOW = {
+  submitted: ['under_review', 'approved', 'rejected', 'assigned'],
+  under_review: ['approved', 'rejected', 'assigned'],
+  approved: ['assigned', 'in_progress'],
+  assigned: ['in_progress', 'resolved'],
+  in_progress: ['resolved'],
+  rejected: [],
+  resolved: [],
+};
+
+/**
+ * GET /api/v1/civic/grievances
+ * Staff see every grievance (department operators can filter with ?mine=department);
+ * citizens see their own. Optional ?status=a,b.
+ */
+router.get('/grievances', authenticate, async (req, res) => {
+  try {
+    const where = {};
+    if (req.query.status) where.status = { in: String(req.query.status).split(',') };
+    if (!GRIEVANCE_STAFF.includes(req.user.role)) where.submittedById = req.user.id;
+    if (req.query.departmentId) where.assignedDepartmentId = String(req.query.departmentId);
+    const grievances = await prisma.civicGrievance.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        assignedDepartment: { select: { id: true, name: true } },
+        updates: { orderBy: { createdAt: 'asc' } },
+        feedback: true,
+      },
+    });
+    res.json({ success: true, data: grievances, count: grievances.length });
+  } catch (err) {
+    logger.error('grievances list error:', err);
+    res.status(500).json({ success: false, error: 'Failed to fetch grievances' });
+  }
+});
+
+/**
+ * PATCH /api/v1/civic/grievances/:id/status
+ * Move a ticket along Submitted → Assigned → In progress → Resolved (staff only).
+ * Body: { status, note?, assignedDepartmentId?, resolutionNotes? }
+ */
+router.patch('/grievances/:id/status', authenticate, roleGuard(...GRIEVANCE_STAFF), async (req, res) => {
+  const schema = z.object({
+    status: z.enum(['under_review', 'approved', 'rejected', 'assigned', 'in_progress', 'resolved']),
+    note: z.string().trim().max(1000).optional(),
+    assignedDepartmentId: z.string().min(1).optional(),
+    resolutionNotes: z.string().trim().max(2000).optional(),
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
+  const { status, note, assignedDepartmentId, resolutionNotes } = parsed.data;
+
+  try {
+    const current = await prisma.civicGrievance.findUnique({ where: { id: req.params.id } });
+    if (!current) return res.status(404).json({ success: false, error: 'Grievance not found' });
+    if (!GRIEVANCE_FLOW[current.status]?.includes(status)) {
+      return res.status(409).json({ success: false, error: `Cannot move a ${current.status.replace('_', ' ')} grievance to ${status.replace('_', ' ')}`, code: 'INVALID_TRANSITION' });
+    }
+    if (status === 'assigned' && !assignedDepartmentId && !current.assignedDepartmentId) {
+      return res.status(400).json({ success: false, error: 'Choose a department to assign it to', code: 'DEPARTMENT_REQUIRED' });
+    }
+
+    const grievance = await prisma.civicGrievance.update({
+      where: { id: current.id },
+      data: {
+        status,
+        reviewedById: ['under_review', 'approved', 'rejected'].includes(status) ? req.user.id : undefined,
+        assignedDepartmentId: assignedDepartmentId ?? undefined,
+        resolutionNotes: resolutionNotes ?? undefined,
+        rejectionReason: status === 'rejected' ? (note || 'Rejected') : undefined,
+        resolvedAt: status === 'resolved' ? new Date() : undefined,
+      },
+      include: { assignedDepartment: { select: { id: true, name: true } }, updates: { orderBy: { createdAt: 'asc' } } },
+    });
+    await prisma.grievanceUpdate.create({
+      data: { grievanceId: grievance.id, updatedById: req.user.id, status, note: note || resolutionNotes || `Status changed to ${status.replace('_', ' ')}` },
+    });
+
+    const io = req.app.get('io');
+    if (io) io.emit('grievance:status-update', { grievanceId: grievance.id, status });
+    await notifyUser(io, prisma, grievance.submittedById, {
+      type: 'grievance_update',
+      title: `Your grievance is ${status.replace('_', ' ')}`,
+      body: `"${grievance.title}"${grievance.assignedDepartment ? ` · ${grievance.assignedDepartment.name}` : ''}${note ? ` — ${note}` : ''}`,
+    });
+
+    res.json({ success: true, data: grievance, message: `Grievance moved to ${status.replace('_', ' ')}` });
+  } catch (err) {
+    logger.error('grievance status error:', err);
+    res.status(500).json({ success: false, error: 'Failed to update grievance' });
   }
 });
 

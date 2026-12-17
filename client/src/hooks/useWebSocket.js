@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import { useAuthStore } from '../stores/authStore';
 import { useAlertStore } from '../stores/alertStore';
@@ -13,6 +13,23 @@ export const WS_URL = (() => {
   if (apiBase && /^https?:\/\//.test(apiBase)) return new URL(apiBase).origin;
   return typeof window !== 'undefined' ? window.location.origin : undefined;
 })();
+
+// The one app-wide socket, shared with components that need the raw instance (e.g. map panels).
+let sharedSocket = null;
+const socketSubscribers = new Set();
+function publishSocket(socket) {
+  sharedSocket = socket;
+  socketSubscribers.forEach((fn) => fn(socket));
+}
+
+/** The shared socket (null until <App/> connects). Never disconnect it from a component. */
+const subscribeSocket = (fn) => {
+  socketSubscribers.add(fn);
+  return () => socketSubscribers.delete(fn);
+};
+export function useSharedSocket() {
+  return useSyncExternalStore(subscribeSocket, () => sharedSocket, () => null);
+}
 
 // Extra per-event listeners (e.g. admin dashboards) dispatched from the single
 // app-wide socket, so components never open a second connection.
@@ -61,21 +78,17 @@ export function useWebSocket() {
       reconnectionDelayMax: MAX_RECONNECT_DELAY,
       randomizationFactor: 0.5,
       withCredentials: true,
+      // The server places the socket in its personal/role rooms from this token.
+      auth: (cb) => cb({ token: useAuthStore.getState().accessToken || undefined }),
     });
 
     const socket = socketRef.current;
+    publishSocket(socket);
 
     socket.on('connect', () => {
       setIsConnected(true);
       setReconnectAttempts(0);
       
-      // Join proper rooms
-      if (user) {
-        socket.emit('join:user', user.id);
-        if (['government', 'admin'].includes(user.role)) {
-          socket.emit('join:government');
-        }
-      }
     });
 
     socket.onAny((event, payload) => dispatch(event, payload));
@@ -137,6 +150,14 @@ export function useWebSocket() {
       toast(notification.title, { icon: '🔔' });
     });
 
+    // Road closures matter to everyone planning a route.
+    socket.on('road:blockage', (c) => {
+      toast(`Road closed: ${c.roadName}${c.alternativeRoute ? ` — use ${c.alternativeRoute}` : ''}`, { icon: '🚧', duration: 8000 });
+    });
+    socket.on('road:cleared', (c) => {
+      toast.success(`Road open again: ${c.roadName}`, { icon: '🛣️' });
+    });
+
     return socket;
   }, [user, addAlert, updateAlert, updateZoneLevel, addNotification]);
 
@@ -144,8 +165,19 @@ export function useWebSocket() {
     const socket = connect();
     return () => {
       if (socket) socket.disconnect();
+      if (sharedSocket === socket) publishSocket(null);
     };
   }, [connect]);
+
+  // A refreshed access token must re-authenticate the socket, or it would fall back to the public channel.
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const lastToken = useRef(accessToken);
+  useEffect(() => {
+    if (lastToken.current === accessToken) return;
+    lastToken.current = accessToken;
+    const s = socketRef.current;
+    if (s?.connected) { s.disconnect(); s.connect(); }
+  }, [accessToken]);
 
   return { isConnected, reconnectAttempts };
 }

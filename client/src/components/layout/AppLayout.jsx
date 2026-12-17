@@ -5,11 +5,14 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { MobileTabBar } from './MobileTabBar';
 import { useRiskStore } from '../../stores/riskStore';
+import { useAuth } from '../../hooks/useAuth';
+import { SOSButton } from '../sos/SOSButton';
 
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const fetchRisk = useRiskStore((s) => s.fetchRisk);
+  const { user } = useAuth();
 
   // Close the mobile drawer on navigation (state adjusted during render, as React recommends)
   const [path, setPath] = useState(location.pathname);
@@ -65,6 +68,7 @@ export function AppLayout() {
       </AnimatePresence>
 
       <MobileTabBar onMore={() => setMenuOpen(true)} />
+      {user?.role === 'citizen' && <SOSButton />}
     </div>
   );
 }

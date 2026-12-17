@@ -200,7 +200,7 @@ router.get('/river-gauge', async (req, res) => {
 router.post('/alerts', authenticate, roleGuard('government', 'admin'), async (req, res) => {
   try {
     const schema = z.object({
-      zoneId: z.string().uuid(),
+      zoneId: z.string().min(1),
       level: z.enum(['yellow', 'orange', 'red', 'green']),
       title: z.string().min(5),
       description: z.string().min(10),
@@ -301,12 +301,8 @@ router.put('/alerts/:id', authenticate, roleGuard('government', 'admin'), async 
 router.get('/safe-zones', async (_req, res) => {
   try {
     const safeZones = await prisma.safeZone.findMany({ orderBy: { name: 'asc' } });
-    if (safeZones && safeZones.length > 0) {
-      res.set('Cache-Control', 'public, max-age=60');
-      return res.json({ success: true, data: safeZones, message: 'Safe zones retrieved' });
-    }
     res.set('Cache-Control', 'public, max-age=60');
-    res.json({ success: true, data: DEMO_SAFE_ZONES, message: 'Safe zones retrieved (demo mode)' });
+    return res.json({ success: true, data: safeZones, message: 'Safe zones retrieved' });
   } catch (err) {
     logger.warn('DB error fetching safe zones, returning demo safe zones:', err.message);
     res.set('Cache-Control', 'public, max-age=60');
@@ -720,6 +716,51 @@ router.get('/flood-risk', async (req, res) => {
 });
 
 /**
+ * GET /api/v1/emergency/flood-history?limit=24
+ * Recent basin risk cycles (oldest → newest) for trend charts: score, level, rain and soil per cycle.
+ */
+router.get('/flood-history', async (req, res) => {
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 24, 1), 200);
+  try {
+    const rows = await prisma.floodSnapshot.findMany({
+      orderBy: { snapshotAt: 'desc' },
+      take: limit,
+      select: {
+        id: true, riskScore: true, riskLevel: true, rainfallMmHr: true, forecast24hMm: true,
+        soilMoistureM3: true, overflowDetected: true, rainSource: true, snapshotAt: true,
+      },
+    });
+    let data = rows.reverse().map((r) => ({
+      id: r.id,
+      score: Math.round(r.riskScore),
+      level: r.riskLevel,
+      rainfallMmHr: r.rainfallMmHr,
+      forecast24hMm: r.forecast24hMm,
+      soilMoisture: r.soilMoistureM3,
+      overflowDetected: r.overflowDetected,
+      source: r.rainSource,
+      at: r.snapshotAt,
+    }));
+    let source = 'database';
+    if (!data.length) {
+      const result = await currentBasinResult(req);
+      data = result?.score != null ? [{
+        id: 'current', score: Math.round(result.score), level: result.level,
+        rainfallMmHr: result.factors?.rainfall?.currentMmHr ?? null,
+        forecast24hMm: result.factors?.rainfall?.forecast24hMm ?? null,
+        soilMoisture: result.factors?.soil?.moisture ?? null,
+        overflowDetected: !!result.overflowDetected, source: result.sources?.rain || 'engine', at: result.computedAt || new Date(),
+      }] : [];
+      source = 'engine';
+    }
+    res.set('Cache-Control', 'public, max-age=30').json({ success: true, data, meta: { count: data.length, source } });
+  } catch (err) {
+    logger.error('[flood-history] Error:', err.message);
+    res.status(500).json({ success: false, error: 'Failed to load flood history', code: 'DB_ERROR' });
+  }
+});
+
+/**
  * POST /api/v1/emergency/flood-risk/simulate
  * What-if run of the engine with user-supplied inputs (nothing is persisted or broadcast).
  * Body: { currentMmHr, past6hMm?, next6hMm?, forecast24hMm, past72hMm?, soilMoistureM3?, slope?, stormHours? }
@@ -957,7 +998,7 @@ router.get('/flood-prediction/:zoneId', async (req, res) => {
  * Used by government dashboard.
  * Requires: authenticated government or admin role.
  */
-router.get('/flood-predictions/active', authenticate, roleGuard('government', 'admin'), async (_req, res) => {
+router.get('/flood-predictions/active', authenticate, roleGuard('government', 'admin', 'department_op'), async (_req, res) => {
   try {
     // Get the latest prediction per zone using a subquery approach
     const allLatest = await prisma.floodPrediction.findMany({

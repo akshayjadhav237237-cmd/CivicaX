@@ -37,131 +37,33 @@ const CAT_ICONS = {
   other: '📋' 
 };
 
-const INITIAL_DEMO_GRIEVANCES = [
-  {
-    id: 'grv-101',
-    trackingId: 'GRV-2026-101',
-    category: 'drainage',
-    title: 'Sanctioning of Stormwater Drainage Culvert Replacement',
-    description: 'Formal petition for replacing the undersized 30-year-old storm culvert at Sector 7 junction that floods 120 residential homes every heavy rain season.',
-    address: 'Sector 7 Main Junction, Ward 12',
-    status: 'in_progress',
-    slaStatus: 'SLA: 24h Remaining (Target: 21 Aug 2026)',
-    budgetEstimate: '₹1,85,000 Sanctioned',
-    assignedDepartment: { id: 'dept-drain', name: 'Stormwater & Drainage Board' },
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=800&q=80'
-    ],
-    updates: [
-      { id: 'u-1', status: 'submitted', note: 'Grievance submitted by Ward Resident Welfare Committee.', createdAt: new Date(Date.now() - 96 * 3600 * 1000).toISOString() },
-      { id: 'u-2', status: 'assigned', note: 'Budget assessment cleared; ₹1,85,000 sanctioned under Municipal Capital Works.', createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString() },
-      { id: 'u-3', status: 'in_progress', note: 'Contractor assigned; pre-cast concrete box culverts delivered to site.', createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'grv-102',
-    trackingId: 'GRV-2026-102',
-    category: 'broken_streetlight',
-    title: 'Installation of LED Streetlighting on Dark Transit Corridor',
-    description: 'Request for installation of 12 new energy-efficient LED street light poles along the 800m unlit stretch between Metro Station and Shanti Colony.',
-    address: 'Metro Feeder Road to Shanti Colony, Ward 5',
-    status: 'assigned',
-    slaStatus: 'SLA: 48h Remaining (Target: 22 Aug 2026)',
-    budgetEstimate: '₹92,000 Under Review',
-    assignedDepartment: { id: 'dept-elec', name: 'Electrical & Street Lighting Div' },
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80'
-    ],
-    updates: [
-      { id: 'u-4', status: 'submitted', note: 'Grievance lodged with 45 citizen co-signatures.', createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString() },
-      { id: 'u-5', status: 'assigned', note: 'Assigned to Chief Electrical Engineer for pole survey and wiring schema.', createdAt: new Date(Date.now() - 28 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'grv-103',
-    trackingId: 'GRV-2026-103',
-    category: 'pothole',
-    title: 'Resurfacing and Drainage Grading of MG Road Commercial Strip',
-    description: 'Extensive pavement degradation and water pooling impacting 50+ retail storefronts and pedestrian walkway.',
-    address: 'MG Road Commercial Corridor, Ward 12',
-    status: 'resolved',
-    slaStatus: 'SLA: Met (Resolved in 36h)',
-    budgetEstimate: '₹3,40,000 Audited & Closed',
-    assignedDepartment: { id: 'dept-roads', name: 'Roads & Highway Infrastructure Dept' },
-    createdAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80'
-    ],
-    feedback: { rating: 5, comment: 'Rapid response before the heavy monsoon week! Extremely satisfied.' },
-    updates: [
-      { id: 'u-6', status: 'submitted', note: 'Grievance received and prioritized as high impact.', createdAt: new Date(Date.now() - 144 * 3600 * 1000).toISOString() },
-      { id: 'u-7', status: 'assigned', note: 'Emergency road repair funds sanctioned.', createdAt: new Date(Date.now() - 120 * 3600 * 1000).toISOString() },
-      { id: 'u-8', status: 'resolved', note: 'Milling, asphalt overlay and thermoplastic line markings completed.', createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'grv-104',
-    trackingId: 'GRV-2026-104',
-    category: 'waste_management',
-    title: 'Elimination of Illegal Open Waste Dumping & Daily Segregated Pickup',
-    description: 'Demand for strict monitoring, dual-compartment public waste bins, and daily compactor vehicle rounds behind Market Yard.',
-    address: 'Market Yard Perimeter, Sector 15',
-    status: 'in_progress',
-    slaStatus: 'SLA: 12h Remaining (Target: 20 Aug 2026)',
-    budgetEstimate: '₹50,000 Sanctioned',
-    assignedDepartment: { id: 'dept-waste', name: 'Sanitation & Solid Waste Division' },
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?auto=format&fit=crop&w=800&q=80'
-    ],
-    updates: [
-      { id: 'u-9', status: 'submitted', note: 'Grievance submitted by local merchant council.', createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString() },
-      { id: 'u-10', status: 'in_progress', note: 'Sanitation Superintendent deployed 4 large compactor bins and CCTV patrol.', createdAt: new Date(Date.now() - 16 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'grv-105',
-    trackingId: 'GRV-2026-105',
-    category: 'water_supply',
-    title: 'Replacement of Corroded Asbestos Water Mains',
-    description: 'Petition to replace aging 40-year-old asbestos cement pipelines with food-grade ductile iron pipes to eliminate recurrent leakages.',
-    address: 'Green Valley Society to Lakeview Road, Ward 11',
-    status: 'submitted',
-    slaStatus: 'SLA: Under Priority Review',
-    budgetEstimate: '₹4,20,000 Tender Stage',
-    assignedDepartment: { id: 'dept-water', name: 'Municipal Water Supply Board' },
-    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1584467735815-f778f274e296?auto=format&fit=crop&w=800&q=80'
-    ],
-    updates: [
-      { id: 'u-11', status: 'submitted', note: 'Formal proposal submitted with water quality and pressure test reports.', createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'grv-106',
-    trackingId: 'GRV-2026-106',
-    category: 'other',
-    title: 'Sewer Manhole Frame Leveling & Safety Railing Installation',
-    description: 'Structural leveling of recessed stormwater manhole cover and installation of high-visibility protective steel perimeter railing.',
-    address: 'Central Railway Station North Approach Road, Ward 3',
-    status: 'resolved',
-    slaStatus: 'SLA: Met (Resolved in 20h)',
-    budgetEstimate: '₹75,000 Disbursed',
-    assignedDepartment: { id: 'dept-pwd', name: 'Public Works Dept (PWD)' },
-    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80'
-    ],
-    feedback: { rating: 5, comment: 'Manhole leveled cleanly and yellow safety railing installed. Safe for commuters!' },
-    updates: [
-      { id: 'u-12', status: 'submitted', note: 'Safety petition logged by daily commuters.', createdAt: new Date(Date.now() - 168 * 3600 * 1000).toISOString() },
-      { id: 'u-13', status: 'resolved', note: 'Bitumen leveling and galvanized safety railing anchored.', createdAt: new Date(Date.now() - 148 * 3600 * 1000).toISOString() }
-    ]
-  }
-];
+const errorText = (err, fallback) => err?.response?.data?.error || fallback;
+
+/** SLA: 48 h for first review, then the department's estimate (default 7 days) to resolve. */
+function slaText(g) {
+  if (g.status === 'resolved') return `Resolved ${g.resolvedAt ? new Date(g.resolvedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}`.trim();
+  if (g.status === 'rejected') return 'Closed — not approved';
+  const start = new Date(g.createdAt).getTime();
+  const reviewed = !['submitted', 'under_review'].includes(g.status);
+  const dueMs = reviewed ? start + (g.estimatedResolutionDays || 7) * 86400000 : start + 48 * 3600000;
+  const left = dueMs - Date.now();
+  const stage = reviewed ? 'resolution' : 'first review';
+  if (left <= 0) return `SLA breached — ${stage} overdue by ${Math.ceil(-left / 3600000)}h`;
+  return left > 48 * 3600000 ? `SLA: ${Math.ceil(left / 86400000)} days left for ${stage}` : `SLA: ${Math.ceil(left / 3600000)}h left for ${stage}`;
+}
+
+/** API grievance → the card's shape. */
+const normalizeGrievance = (g) => ({
+  ...g,
+  trackingId: g.reportCode || `GRV-${new Date(g.createdAt).getFullYear()}-${String(g.id).slice(0, 5).toUpperCase()}`,
+  slaStatus: slaText(g),
+  budgetEstimate: g.approvedBudget != null ? `₹${Number(g.approvedBudget).toLocaleString('en-IN')} sanctioned` : 'Awaiting budget review',
+  images: Array.isArray(g.images) ? g.images : [],
+  updates: Array.isArray(g.updates) ? g.updates : [],
+  feedback: g.feedback
+    ? { ...g.feedback, rating: ({ one: 1, two: 2, three: 3, four: 4, five: 5 })[g.feedback.rating] ?? g.feedback.rating }
+    : null,
+});
 
 function SubmitGrievanceModal({ isOpen, onClose, onSuccess }) {
   const [form, setForm] = useState({ 
@@ -185,49 +87,24 @@ function SubmitGrievanceModal({ isOpen, onClose, onSuccess }) {
     }
     setIsSubmitting(true);
 
-    const newTrackingId = `GRV-2026-${Math.floor(100 + Math.random() * 900)}`;
-    const newGrievance = {
-      id: `grv-${Date.now()}`,
-      trackingId: newTrackingId,
-      category: form.category,
-      title: form.title,
-      description: form.description,
-      address: form.address,
-      status: 'submitted',
-      slaStatus: 'SLA: 48h Remaining (Pending Initial Review)',
-      budgetEstimate: 'Under Budget Assessment',
-      assignedDepartment: { name: 'Municipal Grievance Directorate' },
-      createdAt: new Date().toISOString(),
-      images: images.length > 0 ? images.map(f => URL.createObjectURL(f)) : ['https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80'],
-      updates: [
-        {
-          id: `u-${Date.now()}`,
-          status: 'submitted',
-          note: `Formal civic grievance registered under tracking ID ${newTrackingId}.`,
-          createdAt: new Date().toISOString()
-        }
-      ]
-    };
-
     try {
       const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => fd.append(k, v));
-      images.forEach(img => fd.append('images', img));
-      await api.post('/civic/grievances', fd, { headers: { 'Content-Type': 'multipart/form-data' } }).catch(() => null);
-      
-      onSuccess(newGrievance);
-      toast.success(`✅ Grievance ${newTrackingId} submitted successfully!`);
+      fd.append('category', form.category);
+      fd.append('title', form.title.trim());
+      fd.append('description', form.description.trim());
+      fd.append('address', form.address.trim());
+      images.forEach((img) => fd.append('images', img));
+      const res = await api.post('/civic/grievances', fd);
+      const g = res.data.data;
+      onSuccess(normalizeGrievance({ ...g, updates: [{ id: `u-${g.id}`, status: 'submitted', note: 'Grievance submitted by citizen', createdAt: g.createdAt }] }));
+      toast.success(res.data.message || 'Grievance submitted');
       onClose();
       setForm({ category: 'pothole', title: '', description: '', address: '', budgetExpectation: 'standard' });
       setImages([]);
     } catch (err) {
-      onSuccess(newGrievance);
-      toast.success(`✅ Grievance ${newTrackingId} submitted successfully!`);
-      onClose();
-      setForm({ category: 'pothole', title: '', description: '', address: '', budgetExpectation: 'standard' });
-      setImages([]);
-    } finally { 
-      setIsSubmitting(false); 
+      toast.error(errorText(err, 'Could not submit your grievance. Please try again.'));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -347,14 +224,12 @@ function GrievanceCard({ grievance, onFeedbackSubmit }) {
 
   const handleFeedback = async () => {
     try {
-      await api.post(`/civic/grievances/${grievance.id}/feedback`, { rating, comment: feedbackComment }).catch(() => null);
+      await api.post(`/civic/grievances/${grievance.id}/feedback`, { rating, comment: feedbackComment });
       onFeedbackSubmit(grievance.id, { rating, comment: feedbackComment });
       toast.success('Thank you for rating this resolution!');
       setIsFeedbackOpen(false);
-    } catch (err) { 
-      onFeedbackSubmit(grievance.id, { rating, comment: feedbackComment });
-      toast.success('Thank you for rating this resolution!');
-      setIsFeedbackOpen(false);
+    } catch (err) {
+      toast.error(errorText(err, 'Could not save your rating'));
     }
   };
 
@@ -507,8 +382,8 @@ function GrievanceCard({ grievance, onFeedbackSubmit }) {
 }
 
 export function CivicGrievancePanel() {
-  const [grievances, setGrievances] = useState(INITIAL_DEMO_GRIEVANCES);
-  const [isLoading, setIsLoading] = useState(false);
+  const [grievances, setGrievances] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -516,18 +391,12 @@ export function CivicGrievancePanel() {
   const fetchGrievances = async () => {
     setIsLoading(true);
     try {
-      const res = await api.get('/civic/grievances/mine').catch(() => ({ data: [] }));
-      const list = res.data?.data || res.data || [];
-      if (Array.isArray(list) && list.length > 0) {
-        setGrievances(list);
-      } else {
-        setGrievances(INITIAL_DEMO_GRIEVANCES);
-      }
-    } catch { 
-      setGrievances(INITIAL_DEMO_GRIEVANCES);
-    }
-    finally { 
-      setIsLoading(false); 
+      const res = await api.get('/civic/grievances/mine');
+      setGrievances((Array.isArray(res.data?.data) ? res.data.data : []).map(normalizeGrievance));
+    } catch (err) {
+      toast.error(errorText(err, 'Could not load your grievances'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -616,7 +485,9 @@ export function CivicGrievancePanel() {
       </div>
 
       {/* List */}
-      {filteredGrievances.length === 0 ? (
+      {isLoading && grievances.length === 0 ? (
+        <GlassCard padding="p-10" className="text-center"><p className="text-sm text-slate-500">Loading your grievances…</p></GlassCard>
+      ) : filteredGrievances.length === 0 ? (
         <GlassCard padding="p-10" className="text-center">
           <ClipboardList size={40} className="mx-auto text-slate-300 dark:text-slate-600 mb-3"/>
           <p className="text-slate-800 dark:text-slate-200 font-bold text-sm">No grievances match this query</p>

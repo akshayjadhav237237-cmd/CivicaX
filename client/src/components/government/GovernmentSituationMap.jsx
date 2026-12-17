@@ -70,100 +70,53 @@ export function GovernmentSituationMap({ socket }) {
   const [floodStreetsData, setFloodStreetsData] = useState(null);
 
   const fetchMapData = async () => {
-    try {
-      // 1. Fetch active alerts
-      const alertsRes = await api.get('/emergency/alerts/active');
-      setActiveAlerts(alertsRes.data?.data || []);
-
-      // 2. Fetch safe zones
-      const safeZonesRes = await api.get('/emergency/safe-zones');
-      setSafeZones(safeZonesRes.data?.data || []);
-
-      // 3. Fetch dispatches
-      const dispatchesRes = await api.get('/government/dispatches');
-      setDispatches(dispatchesRes.data?.data || []);
-
-      // 4. Fetch active SOS signals
-      const sosRes = await api.get('/sos/active');
-      setSosSignals(sosRes.data?.data || []);
-
-      // 5. Fetch road closures
-      const closuresRes = await api.get('/roads/closures');
-      setRoadClosures(closuresRes.data?.data || []);
-
-      // 6. Fetch flood street segments
-      const floodRes = await api.get('/emergency/flood-risk');
-      if (floodRes.data?.data?.floodZoneRisks) {
-        setFloodStreetsData({
-          type: 'FeatureCollection',
-          features: floodRes.data.data.floodZoneRisks.map(segment => ({
-            type: 'Feature',
-            geometry: segment.geometry,
-            properties: { ...segment }
-          }))
-        });
-      }
-    } catch (err) {
-      console.error('[GovMap] Load data error:', err.message);
+    // Each layer loads on its own, so one forbidden or failing layer never blanks the others.
+    const [alertsRes, safeZonesRes, dispatchesRes, sosRes, closuresRes, floodRes] = await Promise.allSettled([
+      api.get('/emergency/alerts/active'),
+      api.get('/emergency/safe-zones'),
+      api.get('/government/dispatches'),
+      api.get('/sos/active'),
+      api.get('/roads/closures'),
+      api.get('/emergency/flood-risk'),
+    ]);
+    const data = (r) => (r.status === 'fulfilled' ? r.value.data?.data : null);
+    setActiveAlerts(data(alertsRes) || []);
+    setSafeZones(data(safeZonesRes) || []);
+    setDispatches(data(dispatchesRes) || []);
+    setSosSignals(data(sosRes) || []);
+    setRoadClosures(data(closuresRes) || []);
+    const segments = data(floodRes)?.floodZoneRisks;
+    if (Array.isArray(segments)) {
+      setFloodStreetsData({
+        type: 'FeatureCollection',
+        features: segments.map((segment) => ({ type: 'Feature', geometry: segment.geometry, properties: { ...segment } })),
+      });
     }
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async load; state is set once the requests resolve
     fetchMapData();
+    if (!socket) return undefined;
 
-    if (!socket) return;
-
-    // Real-time socket event listeners
-    socket.on('dispatch:new', (newDispatch) => {
-      setDispatches((prev) => [newDispatch, ...prev]);
-    });
-
-    socket.on('dispatch:status-update', ({ id, status }) => {
-      setDispatches((prev) =>
-        prev.map((d) => (d.id === id ? { ...d, status } : d))
-      );
-    });
-
-    socket.on('sos:new', (newSos) => {
-      setSosSignals((prev) => [newSos, ...prev]);
-    });
-
-    socket.on('sos:resolved', ({ id }) => {
-      setSosSignals((prev) => prev.filter((s) => s.id !== id));
-    });
-
-    socket.on('road:blockage', (newClosure) => {
-      setRoadClosures((prev) => [newClosure, ...prev]);
-    });
-
-    socket.on('road:cleared', ({ id }) => {
-      setRoadClosures((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, status: 'cleared' } : c))
-      );
-    });
-
-    socket.on('zone:flood-prediction', (prediction) => {
-      if (prediction.floodZoneRisks) {
-        setFloodStreetsData({
-          type: 'FeatureCollection',
-          features: prediction.floodZoneRisks.map(segment => ({
-            type: 'Feature',
-            geometry: segment.geometry,
-            properties: { ...segment }
-          }))
-        });
-      }
-    });
-
-    return () => {
-      socket.off('dispatch:new');
-      socket.off('dispatch:status-update');
-      socket.off('sos:new');
-      socket.off('sos:resolved');
-      socket.off('road:blockage');
-      socket.off('road:cleared');
-      socket.off('zone:flood-prediction');
+    const handlers = {
+      'dispatch:new': (d) => setDispatches((prev) => [d, ...prev]),
+      'dispatch:status-update': ({ id, status }) => setDispatches((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d))),
+      'sos:new': (sos) => setSosSignals((prev) => [sos, ...prev.filter((x) => x.id !== sos.id)]),
+      'sos:resolved': ({ id }) => setSosSignals((prev) => prev.filter((x) => x.id !== id)),
+      'road:blockage': (c) => setRoadClosures((prev) => [c, ...prev.filter((x) => x.id !== c.id)]),
+      'road:cleared': ({ id }) => setRoadClosures((prev) => prev.filter((c) => c.id !== id)),
+      'zone:flood-prediction': (prediction) => {
+        if (prediction.floodZoneRisks) {
+          setFloodStreetsData({
+            type: 'FeatureCollection',
+            features: prediction.floodZoneRisks.map((segment) => ({ type: 'Feature', geometry: segment.geometry, properties: { ...segment } })),
+          });
+        }
+      },
     };
+    Object.entries(handlers).forEach(([ev, fn]) => socket.on(ev, fn));
+    return () => Object.entries(handlers).forEach(([ev, fn]) => socket.off(ev, fn));
   }, [socket]);
 
   return (

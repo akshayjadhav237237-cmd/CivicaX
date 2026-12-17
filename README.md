@@ -244,6 +244,19 @@ GET    /api/v1/missing                        Search missing persons registry
 POST   /api/v1/volunteers                     Register disaster relief volunteer personnel
 ```
 
+### 🛟 Field operations (responders & command)
+```http
+GET    /api/v1/sos/active                     Open SOS signals (responder, department, government)
+PUT    /api/v1/sos/:id/acknowledge            "Help is on the way" — notifies the sender
+PUT    /api/v1/sos/:id/resolve                Close an SOS — notifies the sender
+POST   /api/v1/roads/closures                 Log a closure (emits road:blockage to everyone)
+PUT    /api/v1/roads/closures/:id/clear       Reopen a road
+PUT    /api/v1/missing/:id/status             Mark found — sends the family a reunification alert
+PUT    /api/v1/government/camps/:id           Update camp headcount and supplies (government)
+GET    /api/v1/government/briefing            AI situation briefing (Gemini → OpenAI → rule-based)
+POST   /api/v1/safety/reports/:id/confirm     Community verification, one per person, staff weighted
+```
+
 ---
 
 ## ⚡ Real-Time WebSocket Matrix
@@ -280,7 +293,8 @@ NODE_ENV=development
 DATABASE_URL="postgresql://postgres:password@localhost:5432/civicax"
 JWT_SECRET="civicax_super_secret_jwt_key_2026"
 JWT_REFRESH_SECRET="civicax_super_secret_refresh_key_2026"
-GEMINI_API_KEY="your-google-gemini-api-key"
+GEMINI_API_KEY="your-google-gemini-api-key"   # optional; OPENAI_API_KEY also works, else rule-based briefings
+# SEED_DEMO_DATA=false                          # stop the server seeding demo accounts/reference data on boot
 ```
 
 Create `client/.env`:

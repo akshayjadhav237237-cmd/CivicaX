@@ -1,4 +1,4 @@
-const { OpenAI } = require('openai');
+const { complete } = require('./llm');
 
 /**
  * Builds a fallback plain-text summary based on the alert level templates.
@@ -50,16 +50,11 @@ function buildFallbackSummary(predictionData) {
  * @returns {Promise<string>} Summary string
  */
 async function generateFloodSummary(predictionData) {
-  if (!process.env.OPENAI_API_KEY) {
-    console.warn('[OpenAI] Missing OPENAI_API_KEY. Using fallback summary.');
+  if (!process.env.GEMINI_API_KEY && !process.env.OPENAI_API_KEY) {
     return buildFallbackSummary(predictionData);
   }
 
   try {
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-
     const zoneName = predictionData.zoneName || 'Unknown';
     const alertLevel = predictionData.alertLevel || 'green';
 
@@ -123,29 +118,15 @@ Rules to follow:
 4. End with the single most critical action needed.
 5. Max 60 words.`;
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o',
-      messages: [
-        {
-          role: 'system',
-          content: 'You are an AI flood summary generator for the CivicaX platform. Your summaries are direct, factual, and strictly follow the requested rules.'
-        },
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      max_tokens: 100,
-      temperature: 0.3,
+    const ai = await complete({
+      system: 'You write flood warning summaries for CivicaX, a flood early-warning service for the Kedarnath–Mandakini valley. Summaries are direct, factual and follow the rules exactly. No markdown.',
+      prompt,
+      maxTokens: 140,
+      cacheKey: `summary:${predictionData.zoneId || zoneName}:${alertLevel}:${Math.round(capacityPercent / 5)}`,
     });
-
-    if (response.choices && response.choices[0] && response.choices[0].message) {
-      return response.choices[0].message.content.trim();
-    } else {
-      throw new Error('Invalid response structure from OpenAI API');
-    }
+    return ai ? ai.text : buildFallbackSummary(predictionData);
   } catch (error) {
-    console.warn('[OpenAI] Summary generation failed:', error.message);
+    console.warn('[AI] Summary generation failed:', error.message);
     return buildFallbackSummary(predictionData);
   }
 }

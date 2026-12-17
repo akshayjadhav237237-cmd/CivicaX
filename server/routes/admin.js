@@ -12,6 +12,8 @@ const { runFeatureChecks } = require('../services/featureHealthChecker');
 const logger = require('../config/logger');
 const prisma = require('../config/prisma');
 
+const { getDemoUserById } = require('../shared/demoUsers');
+
 const router = express.Router();
 const adminGuard = [authenticate, roleGuard('admin')];
 
@@ -219,6 +221,33 @@ router.get('/smap-test', adminGuard, async (req, res) => {
   } catch (err) {
     logger.error('SMAP test route error:', err);
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/users/:id/role — change a user's role.
+ * Admins cannot change their own role (so the platform always keeps an admin), and the shared
+ * demo accounts keep their roles so the demo logins stay meaningful.
+ */
+router.put('/users/:id/role', adminGuard, async (req, res) => {
+  const ROLES = ['citizen', 'responder', 'department_op', 'government', 'admin'];
+  const role = req.body?.role;
+  if (!ROLES.includes(role)) return res.status(400).json({ success: false, error: `role must be one of ${ROLES.join(', ')}` });
+  if (req.params.id === req.user.id) return res.status(400).json({ success: false, error: 'You cannot change your own role' });
+  if (getDemoUserById(req.params.id)) return res.status(403).json({ success: false, error: 'Demo account roles are fixed' });
+  try {
+    const user = await prisma.user.update({
+      where: { id: req.params.id },
+      data: { role },
+      select: { id: true, name: true, email: true, role: true, city: true, createdAt: true },
+    });
+    await prisma.auditLog.create({ data: { userId: req.user.id, action: 'user_role_change', payload: { targetId: user.id, email: user.email, role } } }).catch(() => {});
+    logger.info(`[Admin] ${req.user.email} set ${user.email} → ${role}`);
+    res.json({ success: true, data: user, message: `${user.name} is now ${role.replace('_', ' ')}` });
+  } catch (err) {
+    if (err.code === 'P2025') return res.status(404).json({ success: false, error: 'User not found' });
+    logger.error('[Admin] role change error:', err.message);
+    res.status(500).json({ success: false, error: 'Could not change the role' });
   }
 });
 

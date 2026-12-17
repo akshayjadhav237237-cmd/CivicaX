@@ -55,9 +55,10 @@ router.get('/reports', optionalAuth, async (req, res) => {
         address: true,
         urgency: true,
         credibilityScore: true,
+        confirmedBy: true,
         status: true,
         createdAt: true,
-        description: isPrivileged ? true : false,
+        description: true,
         userId: isPrivileged ? true : false,
         user: isPrivileged ? { select: { name: true, phone: true } } : false,
       },
@@ -66,11 +67,13 @@ router.get('/reports', optionalAuth, async (req, res) => {
       take: parseInt(limit),
     });
 
-    if (reports && reports.length > 0) {
-      return res.json({ success: true, data: reports, message: 'Safety reports retrieved' });
-    }
-
-    return res.json({ success: true, data: DEMO_SAFETY_REPORTS, message: 'Safety reports retrieved (demo mode)' });
+    const data = reports.map(({ confirmedBy, ...r }) => ({
+      ...r,
+      confirmations: confirmedBy.length,
+      verified: confirmedBy.length >= 3,
+      hasConfirmed: !!req.user && confirmedBy.includes(req.user.id),
+    }));
+    return res.json({ success: true, data, message: 'Safety reports retrieved' });
   } catch (err) {
     logger.warn('Error fetching safety reports, returning demo reports:', err.message);
     res.json({ success: true, data: DEMO_SAFETY_REPORTS, message: 'Safety reports retrieved (demo mode)' });
@@ -133,13 +136,32 @@ router.post('/reports', optionalAuth, upload.array('images', 2), async (req, res
  * POST /api/v1/safety/reports/:id/confirm
  * Increments the credibility score of a report
  */
-router.post('/reports/:id/confirm', optionalAuth, async (req, res) => {
+router.post('/reports/:id/confirm', authenticate, async (req, res) => {
   try {
-    const report = await prisma.safetyReport.update({
-      where: { id: req.params.id },
-      data: { credibilityScore: { increment: 1 } },
+    const result = await prisma.$transaction(async (tx) => {
+      const report = await tx.safetyReport.findUnique({ where: { id: req.params.id }, select: { id: true, userId: true, confirmedBy: true, credibilityScore: true, status: true } });
+      if (!report) return { notFound: true };
+      if (report.userId === req.user.id) return { own: true };
+      if (report.confirmedBy.includes(req.user.id)) return { already: true, report };
+      // Staff confirmations carry more weight than citizen ones (trust scoring).
+      const weight = ['responder', 'government', 'admin'].includes(req.user.role) ? 3 : 1;
+      const updated = await tx.safetyReport.update({
+        where: { id: report.id },
+        data: {
+          credibilityScore: { increment: weight },
+          confirmedBy: { push: req.user.id },
+        },
+      });
+      return { report: updated };
     });
-    res.json({ success: true, data: { credibilityScore: report.credibilityScore }, message: 'Report confirmed' });
+    if (result.notFound) return res.status(404).json({ success: false, error: 'Report not found' });
+    if (result.own) return res.status(400).json({ success: false, error: 'You cannot confirm your own report', code: 'OWN_REPORT' });
+    const r = result.report;
+    const data = { id: r.id, credibilityScore: r.credibilityScore, confirmations: r.confirmedBy.length, verified: r.confirmedBy.length >= 3, status: r.status, hasConfirmed: true };
+    if (result.already) return res.json({ success: true, data, message: 'You already confirmed this report' });
+    const io = req.app.get('io');
+    if (io) io.emit('safety:confirmed', data);
+    res.json({ success: true, data, message: 'Thanks — your confirmation raises this report\'s trust score' });
   } catch (err) {
     logger.error('Error confirming report:', err);
     res.status(500).json({ success: false, error: 'Failed to confirm report', code: 'DB_ERROR' });

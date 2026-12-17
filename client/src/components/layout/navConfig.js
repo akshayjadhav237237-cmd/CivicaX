@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, AlertTriangle, HardHat, ShieldAlert, Building2, History, Users, Settings,
-  FileSpreadsheet, Satellite, Navigation,
+  FileSpreadsheet, Satellite, Navigation, Siren, Tent, UserSearch,
 } from 'lucide-react';
 
 const ALL = ['citizen', 'responder', 'department_op', 'government', 'admin'];
@@ -18,8 +18,11 @@ export const NAV_GROUPS = [
   {
     id: 'respond', label: 'Flood response',
     items: [
+      { key: 'nav.field', label: 'Field operations', path: '/field', icon: Siren, roles: ['responder', 'government', 'admin'] },
       { key: 'nav.emergency', label: 'Flood map', path: '/emergency', icon: AlertTriangle, roles: ALL, mobile: true },
       { key: 'nav.evacuation', label: 'Evacuation routes', path: '/evacuation', icon: Navigation, roles: ALL },
+      { key: 'nav.relief', label: 'Relief camps', path: '/relief', icon: Tent, roles: ALL },
+      { key: 'nav.missing', label: 'Missing persons', path: '/missing', icon: UserSearch, roles: ALL },
       { key: 'nav.satellite', label: 'Satellite imagery', path: '/satellite', icon: Satellite, roles: ALL },
     ],
   },

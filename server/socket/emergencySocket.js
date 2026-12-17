@@ -13,27 +13,51 @@
  */
 const logger = require('../config/logger');
 
+const { verifyAccess } = require('../config/authTokens');
+const { resolveUser } = require('../middleware/auth');
+
+const STAFF_ROLES = ['responder', 'department_op', 'government', 'admin'];
+const COMMAND_ROLES = ['government', 'admin'];
+
+/**
+ * Sockets authenticate with the same access token as the REST API (handshake `auth.token`).
+ * Anonymous sockets still get public broadcasts (flood risk, alerts); personal and staff
+ * rooms are joined by the server from the verified token, never from client input.
+ */
+const authenticateSocket = async (socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) return next();
+  try {
+    const { user } = await resolveUser(verifyAccess(token));
+    if (user) socket.data.user = { id: user.id, role: user.role, name: user.name };
+  } catch (_) { /* invalid or expired token: treat as anonymous */ }
+  return next();
+};
+
+const joinRooms = (socket) => {
+  const u = socket.data.user;
+  if (!u) return;
+  socket.join(`user:${u.id}`);
+  socket.join(`role:${u.role}`);
+  if (STAFF_ROLES.includes(u.role)) socket.join('staff');
+  if (COMMAND_ROLES.includes(u.role)) socket.join('government');
+};
+
 const setupSocketHandlers = (io) => {
+  io.use(authenticateSocket);
+
   io.on('connection', (socket) => {
-    logger.info(`WebSocket client connected: ${socket.id}`);
+    joinRooms(socket);
+    logger.info(`WebSocket client connected: ${socket.id}${socket.data.user ? ` (${socket.data.user.role})` : ' (anonymous)'}`);
 
-    // Client can join a user-specific room to receive personal notifications
-    socket.on('join:user', (userId) => {
-      if (userId) {
-        socket.join(`user:${userId}`);
-        logger.info(`Socket ${socket.id} joined room user:${userId}`);
-      }
-    });
-
-    // Client can join the government room for privileged events
-    socket.on('join:government', () => {
-      socket.join('government');
-      logger.info(`Socket ${socket.id} joined government room`);
-    });
+    // Kept for older clients: rooms now come from the verified token, so these only re-join them.
+    socket.on('join:user', () => joinRooms(socket));
+    socket.on('join:government', () => joinRooms(socket));
 
     socket.on('camp:activate', (data) => {
+      if (!COMMAND_ROLES.includes(socket.data.user?.role)) return;
       io.emit('camp:activated', data);
-      logger.info(`WebSocket broadcast camp:activated:`, data);
+      logger.info('WebSocket broadcast camp:activated', data);
     });
 
     socket.on('disconnect', () => {
@@ -45,7 +69,7 @@ const setupSocketHandlers = (io) => {
     });
   });
 
-  logger.info('WebSocket handlers initialized');
+  logger.info('WebSocket handlers initialized (token-authenticated rooms)');
 };
 
 /**
@@ -58,4 +82,30 @@ const emitUserNotification = (io, userId, notification) => {
   io.to(`user:${userId}`).emit('notification:new', notification);
 };
 
-module.exports = { setupSocketHandlers, emitUserNotification };
+/**
+ * Store a notification for a user and push it live to their sockets.
+ * Never throws: a failed notification must not break the request that caused it.
+ */
+const notifyUser = async (io, prisma, userId, { type, title, body }) => {
+  if (!userId) return null;
+  try {
+    const n = await prisma.notification.create({ data: { userId, type, title, body } });
+    if (io) emitUserNotification(io, userId, n);
+    return n;
+  } catch (err) {
+    logger.warn(`[Notify] Could not notify ${userId}: ${err.message}`);
+    return null;
+  }
+};
+
+/** Notify every user with one of the given roles. */
+const notifyRoles = async (io, prisma, roles, payload) => {
+  try {
+    const users = await prisma.user.findMany({ where: { role: { in: roles } }, select: { id: true } });
+    await Promise.all(users.map((u) => notifyUser(io, prisma, u.id, payload)));
+  } catch (err) {
+    logger.warn(`[Notify] Role notification failed: ${err.message}`);
+  }
+};
+
+module.exports = { setupSocketHandlers, emitUserNotification, notifyUser, notifyRoles };

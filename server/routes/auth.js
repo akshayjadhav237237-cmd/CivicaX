@@ -394,4 +394,68 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+const DEMO_LOCKED = 'Demo accounts are shared, so their password cannot be changed and they cannot be deleted. Create your own account to try this.';
+
+/**
+ * PUT /api/v1/auth/change-password
+ * Body: { currentPassword, newPassword }
+ */
+router.put('/change-password', authenticate, async (req, res) => {
+  const schema = z.object({
+    currentPassword: z.string().min(1, 'Enter your current password'),
+    newPassword: registerSchema.shape.password,
+  });
+  const parsed = schema.safeParse(req.body || {});
+  if (!parsed.success) return validationError(res, parsed.error);
+  if (req.user.isDemo || req.user.isGuest) return res.status(403).json({ success: false, error: DEMO_LOCKED, code: 'DEMO_ACCOUNT' });
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { passwordHash: true } });
+    if (!user || !(await bcrypt.compare(parsed.data.currentPassword, user.passwordHash))) {
+      return res.status(400).json({ success: false, error: 'Your current password is incorrect', field: 'currentPassword', code: 'WRONG_PASSWORD' });
+    }
+    if (parsed.data.currentPassword === parsed.data.newPassword) {
+      return res.status(400).json({ success: false, error: 'Choose a password you have not used here', field: 'newPassword', code: 'SAME_PASSWORD' });
+    }
+    await prisma.user.update({ where: { id: req.user.id }, data: { passwordHash: await bcrypt.hash(parsed.data.newPassword, 12) } });
+    logger.info(`[Auth] Password changed for ${req.user.email}`);
+    res.json({ success: true, message: 'Password updated' });
+  } catch (err) {
+    logger.error('Change password error:', err);
+    res.status(isDbDown(err) ? 503 : 500).json({ success: false, error: 'Could not change your password', code: 'CHANGE_PASSWORD_ERROR' });
+  }
+});
+
+/**
+ * DELETE /api/v1/auth/account
+ * Removes the account's personal data. Reports already filed stay on the public record, unattributed.
+ */
+router.delete('/account', authenticate, async (req, res) => {
+  if (req.user.isDemo || req.user.isGuest) return res.status(403).json({ success: false, error: DEMO_LOCKED, code: 'DEMO_ACCOUNT' });
+  const id = req.user.id;
+  try {
+    await prisma.$transaction([
+      prisma.notification.deleteMany({ where: { userId: id } }),
+      prisma.civicReportUpvote.deleteMany({ where: { userId: id } }),
+      prisma.volunteer.deleteMany({ where: { userId: id } }),
+      prisma.user.update({
+        where: { id },
+        data: {
+          name: 'Deleted user',
+          email: `deleted-${id}@deleted.civicax`,
+          phone: null,
+          city: null,
+          smsAlertsEnabled: false,
+          passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
+        },
+      }),
+    ]);
+    clearRefreshCookie(res);
+    logger.info(`[Auth] Account ${id} deleted`);
+    res.json({ success: true, message: 'Your account has been deleted' });
+  } catch (err) {
+    logger.error('Delete account error:', err);
+    res.status(isDbDown(err) ? 503 : 500).json({ success: false, error: 'Could not delete your account', code: 'DELETE_ACCOUNT_ERROR' });
+  }
+});
+
 module.exports = router;

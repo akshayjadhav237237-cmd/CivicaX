@@ -14,6 +14,8 @@ const prisma = require('../config/prisma');
 const router = express.Router();
 
 const govGuard = [authenticate, roleGuard('government', 'admin')];
+const commandGuard = [authenticate, roleGuard('government', 'admin', 'department_op')];
+const fieldGuard = [authenticate, roleGuard('government', 'admin', 'department_op', 'responder')];
 
 // ─── Satellite Events ───────────────────────────────────────────────────────
 
@@ -21,7 +23,7 @@ const govGuard = [authenticate, roleGuard('government', 'admin')];
  * GET /api/v1/government/satellite-events
  * Returns all active satellite events from last 48 hours
  */
-router.get('/satellite-events', govGuard, async (req, res) => {
+router.get('/satellite-events', commandGuard, async (req, res) => {
   try {
     const since = new Date(Date.now() - 48 * 60 * 60 * 1000);
     const events = await prisma.satelliteEvent.findMany({
@@ -42,8 +44,8 @@ router.get('/satellite-events', govGuard, async (req, res) => {
 // ─── Emergency Dispatches ───────────────────────────────────────────────────
 
 const dispatchSchema = z.object({
-  satelliteEventId: z.string().uuid().optional(),
-  emergencyAlertId: z.string().uuid().optional(),
+  satelliteEventId: z.string().min(1).optional(),
+  emergencyAlertId: z.string().min(1).optional(),
   serviceType: z.enum(['ambulance', 'police', 'fire', 'rescue', 'medical', 'flood_rescue']),
   quantity: z.number().int().min(1).max(500),
   destinationLat: z.number().min(-90).max(90),
@@ -112,7 +114,7 @@ router.post('/dispatch', govGuard, async (req, res) => {
  * PUT /api/v1/government/dispatch/:id/status
  * Update dispatch status
  */
-router.put('/dispatch/:id/status', govGuard, async (req, res) => {
+router.put('/dispatch/:id/status', fieldGuard, async (req, res) => {
   try {
     const { status } = req.body;
     if (!['dispatched', 'en_route', 'on_scene', 'completed'].includes(status)) {
@@ -137,7 +139,7 @@ router.put('/dispatch/:id/status', govGuard, async (req, res) => {
  * GET /api/v1/government/dispatches
  * List all dispatches (most recent first)
  */
-router.get('/dispatches', govGuard, async (req, res) => {
+router.get('/dispatches', fieldGuard, async (req, res) => {
   try {
     const { status } = req.query;
     const dispatches = await prisma.emergencyDispatch.findMany({
@@ -162,7 +164,7 @@ router.get('/dispatches', govGuard, async (req, res) => {
  * GET /api/v1/government/grievances
  * List all grievances, filterable by status
  */
-router.get('/grievances', govGuard, async (req, res) => {
+router.get('/grievances', commandGuard, async (req, res) => {
   try {
     const { status } = req.query;
     const statuses = status ? status.split(',') : undefined;
@@ -186,7 +188,7 @@ router.get('/grievances', govGuard, async (req, res) => {
  * GET /api/v1/government/grievances/:id/timeline
  * Grievance status update timeline
  */
-router.get('/grievances/:id/timeline', govGuard, async (req, res) => {
+router.get('/grievances/:id/timeline', commandGuard, async (req, res) => {
   try {
     const grievance = await prisma.civicGrievance.findUnique({
       where: { id: req.params.id },
@@ -208,7 +210,7 @@ router.get('/grievances/:id/timeline', govGuard, async (req, res) => {
 
 const approveSchema = z.object({
   approvedBudget: z.number().positive(),
-  assignedDepartmentId: z.string().uuid(),
+  assignedDepartmentId: z.string().min(1),
   estimatedResolutionDays: z.number().int().min(1).max(365),
   priority: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
   internalNotes: z.string().optional(),

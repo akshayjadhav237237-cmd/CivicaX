@@ -159,15 +159,24 @@ if (require.main === module) {
       if (startPipeline)             try { startPipeline(io);             } catch(e) { console.warn('[PIPELINE] Disaster pipeline start failed:', e.message); }
     }, 1000);
 
-    if (process.env.OPENAI_API_KEY) {
-      console.log('[OpenAI] GPT-4o summaries enabled');
-    } else {
-      console.warn('[OpenAI] No API key — using fallback summaries');
-    }
+    if (process.env.GEMINI_API_KEY) logger.info('[AI] Gemini briefings enabled');
+    else if (process.env.OPENAI_API_KEY) logger.info('[AI] OpenAI briefings enabled');
+    else logger.warn('[AI] No GEMINI_API_KEY or OPENAI_API_KEY — using rule-based briefings');
 
     // Startup DB connectivity check
-    prisma.$queryRaw`SELECT 1`.then(() => {
+    prisma.$queryRaw`SELECT 1`.then(async () => {
       logger.info('📊 DB Connection: ONLINE');
+      // Demo accounts must exist as rows so their SOS/reports/grievances can be saved;
+      // empty tables get Kedarnath-valley reference data (set SEED_DEMO_DATA=false to skip).
+      try {
+        const { seedDatabase } = require('./shared/demoSeed');
+        await seedDatabase(prisma, {
+          reference: String(process.env.SEED_DEMO_DATA ?? 'true').toLowerCase() !== 'false',
+          log: (m) => logger.info(`[Seed] ${m}`),
+        });
+      } catch (seedErr) {
+        logger.warn(`[Seed] Skipped: ${seedErr.message}`);
+      }
     }).catch((e) => {
       logger.warn('📊 DB Connection: OFFLINE (Operating in Offline Demo Mode)');
     });
