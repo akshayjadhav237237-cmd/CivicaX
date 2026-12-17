@@ -9,108 +9,7 @@ import { GlassBadge } from '../components/ui/GlassBadge';
 import { GlassModal } from '../components/ui/GlassModal';
 import { GlassInput, GlassSelect, GlassTextarea } from '../components/ui/GlassInput';
 
-const CONFIRMED_KEY = 'civicax_confirmed_reports';
-
-const INITIAL_DEMO_SAFETY_REPORTS = [
-  {
-    id: 'saf-ked-001',
-    incidentType: 'road_accident',
-    category: 'landslide',
-    title: 'Severe Mudslide & Boulder Fall Near Rambara',
-    description: 'Active mudslide and torrential debris flow triggered across the main pedestrian trek route near Rambara. 30-meter section blocked with rolling stones; SDRF clearance team notified.',
-    address: 'Near Old Rambara Bridge, Kedarnath Trek KM 11, Kedarnath Valley',
-    latitude: 30.6850,
-    longitude: 79.0430,
-    urgency: 'immediate',
-    credibilityScore: 98,
-    status: 'in_progress',
-    createdAt: new Date(Date.now() - 25 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'saf-ked-002',
-    incidentType: 'other',
-    category: 'power_outage',
-    title: 'High-Tension Power Outage & Snapped Line at Gaurikund',
-    description: 'Transformer blowout following intense lightning strike causing complete power blackout across Gaurikund bus stand and pony staging area. Live overhead wire hanging over transit shelter.',
-    address: 'Gaurikund Main Bus Stand & Pilgrim Sheds, Kedarnath Valley',
-    latitude: 30.6520,
-    longitude: 79.0270,
-    urgency: 'immediate',
-    credibilityScore: 94,
-    status: 'assigned',
-    createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'saf-ked-003',
-    incidentType: 'other',
-    category: 'blockage',
-    title: 'Trekking Path Blockage near Lincholi Ridge',
-    description: 'Scree slope collapse and saturated soil have obstructed the upward pony and palanquin route between Lincholi and Kedarnath base camp. SDRF safety ropes deployed.',
-    address: 'Upper Lincholi Ridge Track, Kedarnath Valley KM 14',
-    latitude: 30.7020,
-    longitude: 79.0520,
-    urgency: 'immediate',
-    credibilityScore: 91,
-    status: 'in_progress',
-    createdAt: new Date(Date.now() - 80 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'saf-ked-004',
-    incidentType: 'medical_emergency',
-    category: 'medical',
-    title: 'High-Altitude Hypothermia Distress at Jungle Chatti',
-    description: 'Multiple pilgrims reporting acute mountain sickness and severe hypothermia due to sudden freezing rains. High altitude medical outpost oxygen restock required.',
-    address: 'Jungle Chatti Medical Relief Post, Kedarnath Route',
-    latitude: 30.6680,
-    longitude: 79.0350,
-    urgency: 'immediate',
-    credibilityScore: 89,
-    status: 'dispatched',
-    createdAt: new Date(Date.now() - 15 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'saf-ked-005',
-    incidentType: 'road_accident',
-    category: 'flood_hazard',
-    title: 'Mandakini River Swell at Bhimbali Suspension Bridge',
-    description: 'Glacial runoff has increased Mandakini river velocity to 4.2 m/s, causing hydraulic scour near the lower bridge pier. Cautionary crossing limit enforced.',
-    address: 'Bhimbali Suspension Crossing, Mandakini River Corridor, Kedarnath Valley',
-    latitude: 30.6710,
-    longitude: 79.0380,
-    urgency: 'non_urgent',
-    credibilityScore: 85,
-    status: 'pending',
-    createdAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString()
-  },
-  {
-    id: 'saf-ked-006',
-    incidentType: 'suspicious_activity',
-    category: 'curfew_violation',
-    title: 'Unauthorized Night Movement Past Sonprayag Gate',
-    description: 'Unregistered private operators attempting to lead unequipped trekkers onto unlit detour tracks past standard safety gate curfew hours.',
-    address: 'Sonprayag Barrier 2 Checkpoint, Kedarnath Highway',
-    latitude: 30.6305,
-    longitude: 78.9980,
-    urgency: 'non_urgent',
-    credibilityScore: 78,
-    status: 'pending',
-    createdAt: new Date(Date.now() - 5 * 3600 * 1000).toISOString()
-  }
-];
-
-function getConfirmedIds() {
-  try {
-    return JSON.parse(localStorage.getItem(CONFIRMED_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-function saveConfirmedId(id) {
-  const ids = getConfirmedIds();
-  if (!ids.includes(id)) {
-    localStorage.setItem(CONFIRMED_KEY, JSON.stringify([...ids, id]));
-  }
-}
+const errorText = (err, fallback) => err?.response?.data?.error || fallback;
 
 // Skeleton loader row
 function SkeletonRow() {
@@ -128,11 +27,11 @@ function SkeletonRow() {
 
 export function SafetyPage() {
   const { hasRole } = useAuth();
-  const [reports, setReports] = useState(INITIAL_DEMO_SAFETY_REPORTS);
-  const [isLoading, setIsLoading] = useState(false);
+  const [reports, setReports] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmedIds, setConfirmedIds] = useState(getConfirmedIds());
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [urgencyFilter, setUrgencyFilter] = useState('all');
@@ -149,28 +48,12 @@ export function SafetyPage() {
 
   const fetchReports = useCallback(async () => {
     setIsLoading(true);
+    setLoadError('');
     try {
-      const response = await api.get('/safety/reports');
-      const data = response.data?.data || response.data || [];
-      if (Array.isArray(data) && data.length > 0) {
-        // Ensure each item has incidentType and required safe fields
-        const normalized = data.map((r, idx) => ({
-          ...r,
-          id: r.id || `saf-${idx}`,
-          incidentType: r.incidentType || r.category || 'other',
-          category: r.category || r.incidentType || 'hazard',
-          description: r.description || r.title || 'Safety incident reported in this sector.',
-          address: r.address || 'Kedarnath Valley Zone',
-          urgency: r.urgency || 'non_urgent',
-          credibilityScore: r.credibilityScore ?? 85,
-          createdAt: r.createdAt || new Date().toISOString()
-        }));
-        setReports(normalized);
-      } else {
-        setReports(INITIAL_DEMO_SAFETY_REPORTS);
-      }
-    } catch {
-      setReports(INITIAL_DEMO_SAFETY_REPORTS);
+      const response = await api.get('/safety/reports', { params: { timeframe: '30d' } });
+      setReports(Array.isArray(response.data?.data) ? response.data.data : []);
+    } catch (err) {
+      setLoadError(errorText(err, 'Could not load safety reports.'));
     } finally {
       setIsLoading(false);
     }
@@ -208,77 +91,40 @@ export function SafetyPage() {
       return;
     }
     setIsSubmitting(true);
-    
-    const newReportItem = {
-      id: `saf-${Date.now()}`,
-      incidentType: formData.incidentType,
-      category: formData.incidentType,
-      title: formData.description.slice(0, 50),
-      description: formData.description,
-      address: formData.address,
-      latitude: formData.latitude,
-      longitude: formData.longitude,
-      urgency: formData.urgency,
-      credibilityScore: 92,
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    };
-
     try {
       const data = new FormData();
       data.append('incidentType', formData.incidentType);
-      data.append('description', formData.description);
-      data.append('address', formData.address);
+      data.append('description', formData.description.trim());
+      data.append('address', formData.address.trim());
       data.append('latitude', String(formData.latitude));
       data.append('longitude', String(formData.longitude));
       data.append('urgency', formData.urgency);
       if (formData.image) data.append('images', formData.image);
 
-      const response = await api.post('/safety/reports', data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      }).catch(() => null);
-
-      const responseData = response?.data?.data || response?.data || newReportItem;
-      const reportId = responseData?.id ? String(responseData.id).slice(0, 8).toUpperCase() : 'SUBMITTED';
-      toast.success(`Threat report submitted! ID: ${reportId}`);
-      
-      setReports(prev => [responseData?.id ? responseData : newReportItem, ...prev]);
+      const response = await api.post('/safety/reports', data);
+      const created = response.data.data;
+      setReports((prev) => [{ ...created, confirmations: 0, hasConfirmed: false, isMine: true }, ...prev]);
+      toast.success(formData.urgency === 'immediate'
+        ? 'Report sent — the command centre has been alerted.'
+        : 'Report submitted. Others nearby can now confirm it.');
       setIsModalOpen(false);
-      setFormData({
-        incidentType: 'road_accident',
-        description: '',
-        address: '',
-        latitude: 30.6850,
-        longitude: 79.0430,
-        urgency: 'immediate',
-        image: null
-      });
+      setFormData((prev) => ({ ...prev, incidentType: 'road_accident', description: '', address: '', urgency: 'immediate', image: null }));
     } catch (err) {
-      setReports(prev => [newReportItem, ...prev]);
-      toast.success('Threat report submitted for authority dispatch!');
-      setIsModalOpen(false);
+      toast.error(errorText(err, 'Could not submit your report. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Confirm presence — safely increment score in local state only
+  // Community verification: one confirmation per person, weighted by role on the server.
   const confirmReport = async (id) => {
-    if (confirmedIds.includes(id)) return;
     try {
-      await api.post(`/safety/reports/${id}/confirm`).catch(() => null);
-      saveConfirmedId(id);
-      setConfirmedIds(prev => [...prev, id]);
-      setReports(prev =>
-        prev.map(r =>
-          r.id === id
-            ? { ...r, credibilityScore: (r.credibilityScore ?? 0) + 1 }
-            : r
-        )
-      );
-      toast.success('Presence confirmed. Credibility score increased.');
-    } catch {
-      toast.error('Failed to confirm report');
+      const res = await api.post(`/safety/reports/${id}/confirm`);
+      const d = res.data.data;
+      setReports((prev) => prev.map((r) => (r.id === id ? { ...r, ...d } : r)));
+      toast.success(res.data.message || 'Confirmed');
+    } catch (err) {
+      toast.error(errorText(err, 'Could not confirm this report'));
     }
   };
 
@@ -364,7 +210,12 @@ export function SafetyPage() {
             <AlertTriangle size={24} /> Immediate Threats
           </h2>
 
-          {isLoading ? (
+          {loadError ? (
+            <GlassCard className="text-center py-10">
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{loadError}</p>
+              <GlassButton size="sm" variant="ghost" onClick={fetchReports} className="mt-3 mx-auto">Try again</GlassButton>
+            </GlassCard>
+          ) : isLoading ? (
             <div className="flex flex-col gap-4">
               <SkeletonRow /><SkeletonRow /><SkeletonRow />
             </div>
@@ -376,12 +227,12 @@ export function SafetyPage() {
           ) : (
             <div className="flex flex-col gap-4">
               {urgentReports.map(report => {
-                const alreadyConfirmed = confirmedIds.includes(report.id);
+                const alreadyConfirmed = !!report.hasConfirmed;
                 const typeLabel = (report?.incidentType || report?.category || 'incident').replace(/_/g, ' ');
                 const displayDesc = report?.description || report?.title || 'Safety incident reported in this sector.';
                 const displayAddr = report?.address || 'Kedarnath Valley';
                 const displayDate = report?.createdAt ? new Date(report.createdAt).toLocaleString() : 'Recently';
-                const score = report?.credibilityScore ?? 90;
+                const score = report?.credibilityScore ?? 0;
 
                 return (
                   <GlassCard key={report.id} padding="p-5" className="border-l-4 border-l-red-500 hover:shadow-lg transition-shadow bg-red-50/20 dark:bg-red-950/10">
@@ -404,8 +255,8 @@ export function SafetyPage() {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400" title="Credibility Score">
-                          <Eye size={14} /> {score}
+                        <div className="flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400" title={`Trust score ${score} · ${report.confirmations ?? 0} people confirmed`}>
+                          <Eye size={14} /> {report.confirmations ?? 0} confirmed{report.verified ? ' · verified' : ''}
                         </div>
                         {alreadyConfirmed ? (
                           <div className="flex items-center gap-1.5 text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/40 px-3 py-1.5 rounded-lg border border-green-200 dark:border-green-800/40">
@@ -440,12 +291,12 @@ export function SafetyPage() {
               </GlassCard>
             ) : (
               otherReports.map(report => {
-                const alreadyConfirmed = confirmedIds.includes(report.id);
+                const alreadyConfirmed = !!report.hasConfirmed;
                 const typeLabel = (report?.incidentType || report?.category || 'incident').replace(/_/g, ' ');
                 const displayDesc = report?.description || report?.title || 'Safety incident reported.';
                 const displayAddr = report?.address || 'Kedarnath Valley';
                 const displayDate = report?.createdAt ? new Date(report.createdAt).toLocaleDateString() : 'Today';
-                const score = report?.credibilityScore ?? 80;
+                const score = report?.credibilityScore ?? 0;
 
                 return (
                   <GlassCard key={report.id} padding="p-4" className="hover:-translate-y-1 transition-transform cursor-pointer group">
@@ -453,8 +304,8 @@ export function SafetyPage() {
                       <span className="text-xs font-bold uppercase text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                         {typeLabel}
                       </span>
-                      <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 group-hover:text-blue-500 transition-colors">
-                        <Eye size={12} /> {score}
+                      <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 group-hover:text-blue-500 transition-colors" title={`Trust score ${score}`}>
+                        <Eye size={12} /> {report.confirmations ?? 0}{report.verified ? ' · verified' : ''}
                       </div>
                     </div>
                     <p className="text-sm text-slate-700 dark:text-slate-300 line-clamp-2 mb-3">{displayDesc}</p>

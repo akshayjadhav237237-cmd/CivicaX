@@ -1,10 +1,9 @@
-import { useEffect, useState, useCallback } from 'react';
-import { WS_URL } from '../hooks/useWebSocket';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useSharedSocket } from '../hooks/useWebSocket';
 import { useRiskStore, riskMeta } from '../stores/riskStore';
 import { MapContainer, TileLayer, GeoJSON, Popup, Marker, CircleMarker, useMap, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import { ShieldAlert, AlertTriangle, RefreshCw, ArrowRight, Satellite, Navigation } from 'lucide-react';
-import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { useAlertStore } from '../stores/alertStore';
@@ -95,7 +94,7 @@ export function EmergencyPage() {
   
   const [safeZones, setSafeZones] = useState([]);
   const [floodZones, setFloodZones] = useState(null);    // GeoJSON FeatureCollection for street-level flood layer
-  const [socket, setSocket] = useState(null);            // Socket.io client instance for FloodRiskPanel
+  const socket = useSharedSocket();                       // shared app socket for FloodRiskPanel
   const [selectedZoneId, setSelectedZoneId] = useState('zone-mandakini-ghat-001'); // default to Kedarnath Mandakini Ghat micro-zone
   const [floodPrediction, setFloodPrediction] = useState(null);      // latest prediction for ETA banner
   const [mapCenter, setMapCenter] = useState([30.7347, 79.0668]);    // Street-level center: Mandakini Riverfront Ghat Road
@@ -256,31 +255,34 @@ export function EmergencyPage() {
     };
     fetchFloodZones();
 
-    // Get socket instance for FloodRiskPanel WebSocket updates
-    let cleanup;
-    try {
-      const s = io(WS_URL, { transports: ['websocket', 'polling'], withCredentials: true });
-      setSocket(s);
-      // Keep flood zones fresh on live zone updates
-      s.on('zone:flood-level', async () => {
-        try {
-          const response = await api.get('/emergency/flood-zones');
-          const data = response.data?.data || response.data || {};
-          if (data?.features?.length > 0) setFloodZones(data);
-        } catch {}
-      });
-      // Update floodPrediction state for ETA banner
-      s.on('zone:flood-prediction', (pred) => {
-        if (pred.zoneId === selectedZoneId) setFloodPrediction(pred);
-      });
-      // Initialize browser push notifications
-      const notifierCleanup = initFloodAlertNotifier(s);
-      cleanup = () => { s.disconnect(); notifierCleanup(); };
-    } catch (e) {
-      console.warn('[EmergencyPage] Socket setup failed:', e.message);
-    }
-    return () => { if (cleanup) cleanup(); };
   }, [fetchZones, fetchActiveAlerts]);
+
+  // Live updates on the shared, authenticated app socket.
+  const selectedZoneRef = useRef(selectedZoneId);
+  useEffect(() => { selectedZoneRef.current = selectedZoneId; }, [selectedZoneId]);
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onFloodLevel = async () => {
+      try {
+        const response = await api.get('/emergency/flood-zones');
+        const data = response.data?.data || response.data || {};
+        if (data?.features?.length > 0) setFloodZones(data);
+      } catch { /* keep the last layer */ }
+    };
+    const onPrediction = (pred) => {
+      if (pred.zoneId === selectedZoneRef.current) setFloodPrediction(pred);
+    };
+    socket.on('zone:flood-level', onFloodLevel);
+    socket.on('zone:flood-prediction', onPrediction);
+    // Browser push notifications for red/orange zone predictions
+    const notifierCleanup = initFloodAlertNotifier(socket);
+    return () => {
+      socket.off('zone:flood-level', onFloodLevel);
+      socket.off('zone:flood-prediction', onPrediction);
+      notifierCleanup();
+    };
+  }, [socket]);
+
 
 
 
@@ -678,7 +680,7 @@ export function EmergencyPage() {
                 try {
                   const c = selectedAlert.zone.geojson.coordinates[0][0];
                   zLng = c[0]; zLat = c[1];
-                } catch {}
+                } catch { /* keep default centre */ }
                 
                 const sorted = [...safeZones].map(sz => ({
                   ...sz, 

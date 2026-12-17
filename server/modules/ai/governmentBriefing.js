@@ -1,4 +1,4 @@
-const { OpenAI } = require('openai');
+const { complete } = require('./llm');
 
 /**
  * Builds a structured, plain-text fallback briefing summarizing the situation report points
@@ -99,46 +99,41 @@ function buildFallbackBriefing(predictionData) {
 }
 
 /**
- * Generates a formal government situation report for a District Collector.
- * Uses OpenAI gpt-4o when process.env.OPENAI_API_KEY is present,
- * and falls back to buildFallbackBriefing on failure or missing key.
+ * Generates a formal situation report for the District Collector.
+ * Gemini first, then OpenAI, then the deterministic template.
  *
- * @param {Object} predictionData - The prediction data object containing hydrology/disaster intelligence
- * @returns {Promise<string>} Situation report text
+ * @param {Object} predictionData
+ * @returns {Promise<string>}
  */
 async function generateGovernmentBriefing(predictionData) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return buildFallbackBriefing(predictionData);
-  }
+  const r = await generateGovernmentBriefingWithSource(predictionData);
+  return r.text;
+}
 
-  try {
-    const openai = new OpenAI({ apiKey });
-    const systemPrompt = `You are briefing a District Collector during an active disaster. Write a formal 4-5 sentence situation report covering: 1. Current threat level and what is happening 2. Areas and population affected 3. Resources already needed 4. Immediate actions the official must authorize 5. Time window before situation worsens. Use formal government language. Be precise with numbers. Max 120 words.`;
-    const userPrompt = `Here is the current prediction data for the disaster situation:\n${JSON.stringify(predictionData, null, 2)}`;
-
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      max_tokens: 150,
-      temperature: 0.3,
-    });
-
-    if (response && response.choices && response.choices[0]?.message?.content) {
-      return response.choices[0].message.content.trim();
-    } else {
-      throw new Error('Empty or invalid response from OpenAI');
-    }
-  } catch (error) {
-    console.error('[AI BRIEFING] Failed to generate GPT-4o briefing. Using fallback:', error.message);
-    return buildFallbackBriefing(predictionData);
-  }
+/** Same as generateGovernmentBriefing but also says which engine wrote it. */
+async function generateGovernmentBriefingWithSource(predictionData) {
+  const fallback = () => ({ text: buildFallbackBriefing(predictionData), provider: 'rules' });
+  if (!predictionData) return fallback();
+  const p = predictionData;
+  const facts = {
+    zone: p.zoneName, alertLevel: p.alertLevel, score: p.riskScore ?? p.score,
+    rainfall: p.rainfall, soilMoisture: p.soilMoisture, river: p.riverStatus,
+    populationAtRisk: p.populationAtRisk, urbanImpact: p.urbanImpact && {
+      areaKm2: p.urbanImpact.estimatedAffectedAreaKm2, streets: p.urbanImpact.totalAffectedStreets, maxDepthM: p.urbanImpact.maxDepthM,
+    },
+    landslideSegments: p.landslidRisk?.totalHighRiskSegments, resourcesNeeded: p.resourcesNeeded,
+  };
+  const ai = await complete({
+    system: 'You brief a District Collector in the Kedarnath–Mandakini valley (Rudraprayag, Uttarakhand) during a flood emergency. Write a formal situation report of 4–5 sentences covering, in order: the threat level and what is happening; the areas and population affected; the resources needed; the actions the official must authorize now; the time window before conditions worsen. Formal government English, exact numbers from the data, no invented facts, no markdown, at most 120 words.',
+    prompt: `Current engine output for ${p.zoneName || 'the basin'}:\n${JSON.stringify(facts)}`,
+    maxTokens: 260,
+    cacheKey: `briefing:${p.zoneId}:${p.alertLevel}:${Math.round((p.riskScore ?? p.score ?? 0) / 5)}`,
+  });
+  return ai || fallback();
 }
 
 module.exports = {
   generateGovernmentBriefing,
+  generateGovernmentBriefingWithSource,
   buildFallbackBriefing
 };

@@ -18,7 +18,7 @@ router.get('/public', async (req, res) => {
       prisma.emergencyAlert.count({ where: { isActive: true } }),
       prisma.civicGrievance.count({ where: { status: 'resolved' } }),
       prisma.safeZone.count(),
-      prisma.user.count({ where: { role: { in: ['department_op', 'government'] } } }),
+      prisma.user.count({ where: { role: { in: ['responder', 'department_op', 'government'] } } }),
     ]);
     Object.assign(base, { activeAlerts, resolvedGrievances, safeZones, activeResponders: responders });
     source = 'database';

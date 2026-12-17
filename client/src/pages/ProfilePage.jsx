@@ -53,7 +53,7 @@ export function ProfilePage() {
       } else {
         toast.error(result.error || 'Failed to update profile');
       }
-    } catch (err) {
+    } catch {
       toast.error('An unexpected error occurred');
     } finally {
       setIsSubmitting(false);

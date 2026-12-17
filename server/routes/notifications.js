@@ -26,12 +26,8 @@ router.get('/', authenticate, async (req, res) => {
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
-    if (notifications && notifications.length > 0) {
-      const unreadCount = notifications.filter(n => !n.isRead).length;
-      return res.json({ success: true, data: { notifications, unreadCount }, message: 'Notifications retrieved' });
-    }
-    const unreadCount = DEMO_NOTIFICATIONS.filter(n => !n.isRead).length;
-    res.json({ success: true, data: { notifications: DEMO_NOTIFICATIONS, unreadCount }, message: 'Notifications retrieved (demo mode)' });
+    const unreadCount = notifications.filter(n => !n.isRead).length;
+    return res.json({ success: true, data: { notifications, unreadCount }, message: 'Notifications retrieved' });
   } catch (err) {
     const unreadCount = DEMO_NOTIFICATIONS.filter(n => !n.isRead).length;
     res.json({ success: true, data: { notifications: DEMO_NOTIFICATIONS, unreadCount }, message: 'Notifications retrieved (demo mode)' });

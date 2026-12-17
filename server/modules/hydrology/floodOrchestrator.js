@@ -11,7 +11,7 @@ const prisma = require('../../config/prisma');
 const logger = require('../../config/logger');
 const engine = require('./engine');
 const { generateFloodSummary } = require('../ai/summaryGenerator');
-const { generateGovernmentBriefing } = require('../ai/governmentBriefing');
+const { generateGovernmentBriefingWithSource } = require('../ai/governmentBriefing');
 
 // Previous alert level per zone (for change-detection broadcasts)
 const prevAlertLevel = new Map();
@@ -139,10 +139,11 @@ async function predict(lat, lng, zoneId, zoneName, io = null) {
   try {
     const [aiSummary, aiBriefing] = await Promise.all([
       generateFloodSummary(prediction),
-      generateGovernmentBriefing(prediction),
+      generateGovernmentBriefingWithSource(prediction),
     ]);
     prediction.summary = aiSummary || prediction.summary;
-    prediction.governmentBriefing = aiBriefing;
+    prediction.governmentBriefing = aiBriefing.text;
+    prediction.briefingSource = aiBriefing.provider;
   } catch (err) {
     logger.warn(`[FloodOrchestrator] AI summary unavailable: ${err.message}`);
   }

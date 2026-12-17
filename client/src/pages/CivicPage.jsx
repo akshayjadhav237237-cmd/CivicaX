@@ -6,7 +6,7 @@ import {
   ChevronRight, Sparkles, RefreshCw, X, Eye
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import api from '../services/api';
+import api, { API_BASE_URL } from '../services/api';
 import toast from 'react-hot-toast';
 import { GlassCard } from '../components/ui/GlassCard';
 import { GlassButton } from '../components/ui/GlassButton';
@@ -33,10 +33,37 @@ L.Icon.Default.mergeOptions({
 const resolveImageUrl = (img) => {
   if (!img) return '';
   if (img.startsWith('http') || img.startsWith('blob:')) return img;
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1';
-  const origin = baseUrl.replace('/api/v1', '');
+  // Uploads are served by the API host; relative in dev (Vite proxies /uploads).
+  const origin = /^https?:\/\//.test(API_BASE_URL) ? new URL(API_BASE_URL).origin : '';
   return `${origin}${img}`;
 };
+
+const STATUS_LABEL = {
+  submitted: 'Report submitted', assigned: 'Assigned to department', in_progress: 'Work in progress',
+  resolved: 'Resolved', rejected: 'Rejected',
+};
+
+/** API report → the shape this page renders. */
+const normalizeReport = (r) => ({
+  ...r,
+  reportCode: r.reportCode || `CIV-${String(r.id).slice(0, 8).toUpperCase()}`,
+  title: r.title || '',
+  upvotes: r.upvotes ?? 0,
+  hasUpvoted: !!r.hasUpvoted,
+  images: Array.isArray(r.images) ? r.images : [],
+  urgency: r.urgency || 'medium',
+  department: r.department?.name || (typeof r.department === 'string' ? r.department : ''),
+  departmentId: r.departmentId || r.department?.id || '',
+  timeline: (r.timeline || []).map((t) => ({
+    id: t.id,
+    status: t.status,
+    label: STATUS_LABEL[t.status] || t.status,
+    note: t.note,
+    createdAt: t.changedAt || t.createdAt,
+  })),
+});
+
+const errorText = (err, fallback) => err?.response?.data?.error || fallback;
 
 function RecenterMap({ lat, lng }) {
   const map = useMap();
@@ -45,262 +72,6 @@ function RecenterMap({ lat, lng }) {
   }, [lat, lng, map]);
   return null;
 }
-
-const DEFAULT_DEPARTMENTS = [
-  { id: 'dept-roads', name: 'Roads & Highway Infrastructure Dept', code: 'RHID' },
-  { id: 'dept-elec', name: 'Electrical & Street Lighting Div', code: 'ESLD' },
-  { id: 'dept-drain', name: 'Stormwater & Drainage Board', code: 'SWDB' },
-  { id: 'dept-water', name: 'Municipal Water Supply Board', code: 'MWSB' },
-  { id: 'dept-waste', name: 'Sanitation & Solid Waste Division', code: 'SSWD' },
-  { id: 'dept-traffic', name: 'Traffic Engineering & Signals Dept', code: 'TESD' },
-  { id: 'dept-pwd', name: 'Public Works Dept (PWD)', code: 'PWD' },
-  { id: 'dept-parks', name: 'Parks & Urban Forestry Dept', code: 'PUFD' },
-];
-
-const INITIAL_DEMO_REPORTS = [
-  {
-    id: 'civ-rep-081',
-    reportCode: 'CIV-2026-081',
-    category: 'pothole',
-    title: 'Deep Hazardous Pothole Cluster on MG Road',
-    description: 'Multiple deep crater-like potholes extending across both lanes following heavy pre-monsoon downpours. Causing severe traffic congestion and vehicle tire damage.',
-    address: 'Near Old Rambara Bridge, Mandakini Valley, Sector 3',
-    latitude: 30.7346,
-    longitude: 79.0669,
-    urgency: 'critical',
-    status: 'in_progress',
-    upvotes: 54,
-    hasUpvoted: false,
-    department: 'Roads & Highway Infrastructure Dept',
-    departmentId: 'dept-roads',
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-1', status: 'submitted', label: 'Report Submitted', note: 'Logged by citizen with GPS location and photo evidence.', createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString() },
-      { id: 'tl-2', status: 'assigned', label: 'Department Assigned', note: 'Assigned to Roads & Highway Infrastructure Dept (Ward 12 Squad).', createdAt: new Date(Date.now() - 36 * 3600 * 1000).toISOString() },
-      { id: 'tl-3', status: 'in_progress', label: 'Work In Progress', note: 'Asphalt cold-mix patch work and roller compaction actively underway.', createdAt: new Date(Date.now() - 12 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-082',
-    reportCode: 'CIV-2026-082',
-    category: 'broken_streetlight',
-    title: 'High-Mast Streetlights Inoperative at Main Junction',
-    description: 'Complete cluster of 4 high-mast street lamps inoperative for 3 consecutive nights. Blackout creating extreme safety hazard for pedestrians and two-wheelers.',
-    address: 'Junction of Shivaji Chowk & Station Road, Ward 4',
-    latitude: 18.7512,
-    longitude: 73.4045,
-    urgency: 'high',
-    status: 'assigned',
-    upvotes: 38,
-    hasUpvoted: false,
-    department: 'Electrical & Street Lighting Div',
-    departmentId: 'dept-elec',
-    createdAt: new Date(Date.now() - 1.5 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-4', status: 'submitted', label: 'Report Logged', note: 'Report submitted by resident welfare association.', createdAt: new Date(Date.now() - 36 * 3600 * 1000).toISOString() },
-      { id: 'tl-5', status: 'assigned', label: 'Assigned to Electrical Div', note: 'Work order #ELEC-4491 issued for transformer and lamp driver check.', createdAt: new Date(Date.now() - 20 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-083',
-    reportCode: 'CIV-2026-083',
-    category: 'drainage',
-    title: 'Monsoon Storm Drain Clogged with Plastic Waste',
-    description: 'Stormwater culvert heavily choked by discarded plastic packaging and silt buildup. Water backing up onto sidewalk and school entry gate.',
-    address: 'Near St. Xavier\'s High School, Sector 7',
-    latitude: 18.7589,
-    longitude: 73.4120,
-    urgency: 'critical',
-    status: 'submitted',
-    upvotes: 62,
-    hasUpvoted: true,
-    department: 'Stormwater & Drainage Board',
-    departmentId: 'dept-drain',
-    createdAt: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-6', status: 'submitted', label: 'Report Submitted', note: 'Citizen emergency alert logged with critical flood risk score.', createdAt: new Date(Date.now() - 18 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-084',
-    reportCode: 'CIV-2026-084',
-    category: 'water_supply',
-    title: 'High-Pressure Potable Water Main Rupture',
-    description: 'Underground drinking water main ruptured; continuous high-volume potable water spewing onto roadway causing waterlogging and low pressure in Sector 9.',
-    address: 'Ring Road Flyover Underpass, Ward 9',
-    latitude: 18.7621,
-    longitude: 73.4180,
-    urgency: 'critical',
-    status: 'in_progress',
-    upvotes: 49,
-    hasUpvoted: false,
-    department: 'Municipal Water Supply Board',
-    departmentId: 'dept-water',
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1584467735815-f778f274e296?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-7', status: 'submitted', label: 'Burst Detected', note: 'Automated pressure sensor and citizen alert received.', createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString() },
-      { id: 'tl-8', status: 'assigned', label: 'Emergency Crew Assigned', note: 'Water Board rapid response team mobilized.', createdAt: new Date(Date.now() - 60 * 3600 * 1000).toISOString() },
-      { id: 'tl-9', status: 'in_progress', label: 'Isolation & Welding', note: 'Valve gate closed; pipe clamp installation underway.', createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-085',
-    reportCode: 'CIV-2026-085',
-    category: 'waste_management',
-    title: 'Illegal Commercial Garbage Pileup & Debris',
-    description: 'Large accumulation of commercial rotting waste, mixed plastics, and construction debris dumped along perimeter wall obstructing natural stormwater runoff.',
-    address: 'Commercial Complex Perimeter, Market Yard, Sector 15',
-    latitude: 18.7490,
-    longitude: 73.3980,
-    urgency: 'medium',
-    status: 'resolved',
-    upvotes: 27,
-    hasUpvoted: false,
-    department: 'Sanitation & Solid Waste Division',
-    departmentId: 'dept-waste',
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-10', status: 'submitted', label: 'Grievance Filed', note: 'Complaint filed by neighborhood shopkeepers.', createdAt: new Date(Date.now() - 96 * 3600 * 1000).toISOString() },
-      { id: 'tl-11', status: 'assigned', label: 'Sanitation Squad Dispatched', note: 'Compactor vehicle and disinfection crew assigned.', createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString() },
-      { id: 'tl-12', status: 'resolved', label: 'Site Cleared & Sanitized', note: '2.4 tons of waste evacuated; lime powder and warning sign deployed.', createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-086',
-    reportCode: 'CIV-2026-086',
-    category: 'pothole',
-    title: 'Sunken Sewer Manhole Rim Causing Two-Wheeler Skids',
-    description: 'Sewer manhole frame and rim have sunk 4 inches below newly paved bitumen layer. Poses severe collision and accident hazard especially in low light.',
-    address: 'West Avenue Promenade, Near Bank of India',
-    latitude: 18.7533,
-    longitude: 73.4072,
-    urgency: 'high',
-    status: 'assigned',
-    upvotes: 41,
-    hasUpvoted: false,
-    department: 'Roads & Highway Infrastructure Dept',
-    departmentId: 'dept-roads',
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-13', status: 'submitted', label: 'Incident Reported', note: 'Reported after a two-wheeler skid incident.', createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString() },
-      { id: 'tl-14', status: 'assigned', label: 'Leveling Work Scheduled', note: 'Assigned to Road Maintenance Squad B for rim elevation.', createdAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-087',
-    reportCode: 'CIV-2026-087',
-    category: 'broken_streetlight',
-    title: 'Blacked Out Urban Junction & Snapped Feeder Cable',
-    description: 'Main streetlighting junction box burnt out following monsoon short circuit. Entire 4-way pedestrian crossing plunged into complete darkness.',
-    address: 'Tech Park Boulevard & Ring Road Intersection',
-    latitude: 18.7610,
-    longitude: 73.4210,
-    urgency: 'high',
-    status: 'in_progress',
-    upvotes: 35,
-    hasUpvoted: false,
-    department: 'Electrical & Street Lighting Div',
-    departmentId: 'dept-elec',
-    createdAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-15', status: 'submitted', label: 'Alert Triggered', note: 'Traffic patrol and citizen ping logged.', createdAt: new Date(Date.now() - 20 * 3600 * 1000).toISOString() },
-      { id: 'tl-16', status: 'in_progress', label: 'Feeder Cable Replacement', note: 'Electrical squad replacing damaged underground conduit cable.', createdAt: new Date(Date.now() - 6 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-088',
-    reportCode: 'CIV-2026-088',
-    category: 'drainage',
-    title: 'Open Storm Drain Canal Missing Safety Guard Rails',
-    description: '15-meter stretch of concrete stormwater canal without protective railing adjacent to primary pedestrian walkway. Heavy safety hazard during monsoon overflow.',
-    address: 'Old Police Station Lane, Old City Ward 3',
-    latitude: 18.7470,
-    longitude: 73.4020,
-    urgency: 'critical',
-    status: 'assigned',
-    upvotes: 58,
-    hasUpvoted: true,
-    department: 'Stormwater & Drainage Board',
-    departmentId: 'dept-drain',
-    createdAt: new Date(Date.now() - 3.5 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-17', status: 'submitted', label: 'Petition Received', note: 'Lodged by Ward 3 Council.', createdAt: new Date(Date.now() - 84 * 3600 * 1000).toISOString() },
-      { id: 'tl-18', status: 'assigned', label: 'Fabrication Sanctioned', note: 'Galvanized iron barrier order approved.', createdAt: new Date(Date.now() - 30 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-089',
-    reportCode: 'CIV-2026-089',
-    category: 'water_supply',
-    title: 'Pressurized Pipeline Joint Leakage on Subhash Road',
-    description: 'Continuous gushing of clean municipal water from broken pipe coupling under pedestrian walkway. Sub-base erosion beginning under asphalt road.',
-    address: 'Subhash Nagar Community Center, Ward 8',
-    latitude: 18.7560,
-    longitude: 73.4150,
-    urgency: 'high',
-    status: 'submitted',
-    upvotes: 44,
-    hasUpvoted: false,
-    department: 'Municipal Water Supply Board',
-    departmentId: 'dept-water',
-    createdAt: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1584467735815-f778f274e296?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-19', status: 'submitted', label: 'Water Leak Alert', note: 'Sample testing kit and municipal pipeline squad notified.', createdAt: new Date(Date.now() - 14 * 3600 * 1000).toISOString() }
-    ]
-  },
-  {
-    id: 'civ-rep-090',
-    reportCode: 'CIV-2026-090',
-    category: 'waste_management',
-    title: 'Construction Debris & Broken Concrete Slabs on West Footpath',
-    description: 'Demolition waste and shattered concrete slabs obstructing pedestrian pathway near busy bus terminal. Forcing pedestrians onto high-speed roadway.',
-    address: 'Hill View Road, Near Bus Depot Ward 11',
-    latitude: 18.7595,
-    longitude: 73.4015,
-    urgency: 'medium',
-    status: 'resolved',
-    upvotes: 30,
-    hasUpvoted: false,
-    department: 'Sanitation & Solid Waste Division',
-    departmentId: 'dept-waste',
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    images: [
-      'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?auto=format&fit=crop&w=800&q=80'
-    ],
-    timeline: [
-      { id: 'tl-20', status: 'submitted', label: 'Report Filed', note: 'Commuter report received.', createdAt: new Date(Date.now() - 120 * 3600 * 1000).toISOString() },
-      { id: 'tl-21', status: 'resolved', label: 'Debris Cleared', note: 'Excavator and dumper truck completed clearance.', createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString() }
-    ]
-  }
-];
 
 const CATEGORY_META = {
   pothole: { label: 'Road / Pothole', icon: '🛣️', color: 'orange' },
@@ -317,9 +88,10 @@ export function CivicPage() {
   const initialTab = searchParams.get('tab') === 'grievances' ? 'grievances' : 'reports';
   const [activeTab, setActiveTab] = useState(initialTab);
   
-  const [reports, setReports] = useState(INITIAL_DEMO_REPORTS);
-  const [depts, setDepts] = useState(DEFAULT_DEPARTMENTS);
-  const [isLoading, setIsLoading] = useState(false);
+  const [reports, setReports] = useState([]);
+  const [depts, setDepts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
   const [selectedDeptId, setSelectedDeptId] = useState('');
@@ -394,47 +166,29 @@ export function CivicPage() {
 
   const fetchData = async () => {
     setIsLoading(true);
-    try {
-      const [reportsRes, deptsRes] = await Promise.all([
-        api.get('/civic/reports').catch(() => ({ data: [] })),
-        api.get('/civic/departments').catch(() => ({ data: [] }))
-      ]);
-      const reportsArr = reportsRes.data?.data?.reports || reportsRes.data?.data || reportsRes.data || [];
-      const deptsArr   = deptsRes.data?.data || deptsRes.data || [];
-      
-      if (Array.isArray(reportsArr) && reportsArr.length > 0) {
-        // Map backend reports and ensure rich fallback attributes
-        const mapped = reportsArr.map((r, i) => ({
-          ...r,
-          reportCode: r.reportCode || `CIV-2026-${String(81 + i).padStart(3, '0')}`,
-          upvotes: r.upvotes || Math.floor(20 + (i * 7) % 50),
-          hasUpvoted: false,
-          images: r.images && r.images.length > 0 
-            ? r.images 
-            : (r.imageUrl ? [r.imageUrl] : [INITIAL_DEMO_REPORTS[i % INITIAL_DEMO_REPORTS.length].images[0]]),
-          timeline: r.timeline && r.timeline.length > 0 
-            ? r.timeline 
-            : INITIAL_DEMO_REPORTS[i % INITIAL_DEMO_REPORTS.length].timeline,
-          urgency: r.urgency || 'high',
-          department: r.department?.name || r.department || DEFAULT_DEPARTMENTS[i % DEFAULT_DEPARTMENTS.length].name
-        }));
-        setReports(mapped);
-      } else {
-        setReports(INITIAL_DEMO_REPORTS);
-      }
-
-      if (Array.isArray(deptsArr) && deptsArr.length > 0) {
-        setDepts(deptsArr);
-      } else {
-        setDepts(DEFAULT_DEPARTMENTS);
-      }
-    } catch (err) {
-      console.warn('Using default demo civic reports:', err);
-      setReports(INITIAL_DEMO_REPORTS);
-      setDepts(DEFAULT_DEPARTMENTS);
-    } finally {
-      setIsLoading(false);
+    setLoadError('');
+    const [reportsRes, deptsRes] = await Promise.allSettled([
+      api.get('/civic/reports', { params: { limit: 100 } }),
+      api.get('/civic/departments'),
+    ]);
+    if (reportsRes.status === 'fulfilled') {
+      const d = reportsRes.value.data?.data;
+      const arr = Array.isArray(d?.reports) ? d.reports : Array.isArray(d) ? d : [];
+      setReports(arr.map(normalizeReport));
+    } else {
+      setLoadError(errorText(reportsRes.reason, 'Could not load civic reports. Check your connection and try again.'));
     }
+    if (deptsRes.status === 'fulfilled' && Array.isArray(deptsRes.value.data?.data)) {
+      setDepts(deptsRes.value.data.data);
+    }
+    setIsLoading(false);
+  };
+
+  /** Replace one report everywhere it is shown. */
+  const applyReport = (updated) => {
+    const r = normalizeReport(updated);
+    setReports((prev) => prev.map((x) => (x.id === r.id ? r : x)));
+    setSelectedReport((prev) => (prev && prev.id === r.id ? r : prev));
   };
 
   const handleFileChange = (e) => {
@@ -444,17 +198,17 @@ export function CivicPage() {
     }
   };
 
-  const handleUpvote = (e, reportId) => {
+  const handleUpvote = async (e, reportId) => {
     e.stopPropagation();
-    setReports(prev => prev.map(r => {
-      if (r.id === reportId) {
-        const nextHasUpvoted = !r.hasUpvoted;
-        const nextUpvotes = nextHasUpvoted ? (r.upvotes + 1) : Math.max(0, r.upvotes - 1);
-        toast.success(nextHasUpvoted ? 'Upvoted! Priority escalated.' : 'Upvote removed.');
-        return { ...r, hasUpvoted: nextHasUpvoted, upvotes: nextUpvotes };
-      }
-      return r;
-    }));
+    try {
+      const res = await api.post(`/civic/reports/${reportId}/upvote`);
+      const { upvotes, hasUpvoted } = res.data?.data || {};
+      setReports((prev) => prev.map((r) => (r.id === reportId ? { ...r, upvotes, hasUpvoted } : r)));
+      setSelectedReport((prev) => (prev && prev.id === reportId ? { ...prev, upvotes, hasUpvoted } : prev));
+      toast.success(hasUpvoted ? 'Upvoted — this raises its priority.' : 'Upvote removed.');
+    } catch (err) {
+      toast.error(errorText(err, 'Could not record your upvote'));
+    }
   };
 
   const handleSubmitReport = async (e) => {
@@ -468,127 +222,41 @@ export function CivicPage() {
       return;
     }
     setIsSubmitting(true);
-    
-    const newCode = `CIV-2026-${Math.floor(100 + Math.random() * 900)}`;
-    const categoryInfo = CATEGORY_META[formData.category] || CATEGORY_META.pothole;
-    const assignedDept = DEFAULT_DEPARTMENTS.find(d => d.id.includes(formData.category.slice(0, 3))) || DEFAULT_DEPARTMENTS[0];
-
-    const newReportItem = {
-      id: `civ-rep-${Date.now()}`,
-      reportCode: newCode,
-      category: formData.category,
-      title: formData.title || `${categoryInfo.label} Issue`,
-      description: formData.description,
-      address: formData.address,
-      latitude: formData.latitude,
-      longitude: formData.longitude,
-      urgency: formData.urgency,
-      status: 'submitted',
-      upvotes: 1,
-      hasUpvoted: true,
-      department: assignedDept.name,
-      departmentId: assignedDept.id,
-      createdAt: new Date().toISOString(),
-      images: formData.images.length > 0 
-        ? formData.images.map(f => URL.createObjectURL(f)) 
-        : ['https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80'],
-      timeline: [
-        {
-          id: `tl-${Date.now()}`,
-          status: 'submitted',
-          label: 'Report Submitted',
-          note: `Logged by ${user?.name || 'Citizen'} with GPS coordinates.`,
-          createdAt: new Date().toISOString()
-        }
-      ]
-    };
-
     try {
       const data = new FormData();
       data.append('category', formData.category);
-      data.append('description', formData.description);
-      data.append('address', formData.address);
+      if (formData.title.trim()) data.append('title', formData.title.trim());
+      data.append('description', formData.description.trim());
+      data.append('address', formData.address.trim());
+      data.append('urgency', formData.urgency);
       data.append('latitude', String(formData.latitude));
       data.append('longitude', String(formData.longitude));
-      if (formData.images && formData.images.length > 0) {
-        formData.images.forEach(file => {
-          data.append('images', file);
-        });
-      }
+      formData.images.forEach((file) => data.append('images', file));
 
-      await api.post('/civic/reports', data).catch(() => null);
-      
-      setReports(prev => [newReportItem, ...prev]);
-      toast.success(`✅ Report ${newCode} submitted successfully!`);
+      const res = await api.post('/civic/reports', data);
+      const created = normalizeReport(res.data.data);
+      setReports((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+      toast.success(`Report ${created.reportCode} submitted${created.department ? ` and routed to ${created.department}` : ''}`);
       setIsModalOpen(false);
       setFormData({ category: 'pothole', title: '', description: '', address: '', latitude: 30.7346, longitude: 79.0669, urgency: 'high', images: [] });
       setFormStep(1);
     } catch (err) {
-      setReports(prev => [newReportItem, ...prev]);
-      toast.success(`✅ Report ${newCode} submitted successfully!`);
-      setIsModalOpen(false);
-      setFormData({ category: 'pothole', title: '', description: '', address: '', latitude: 30.7346, longitude: 79.0669, urgency: 'high', images: [] });
-      setFormStep(1);
+      toast.error(errorText(err, 'Could not submit your report. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const updateStatus = async (reportId, newStatus, departmentId = null) => {
+    const label = (newStatus || '').replace(/_/g, ' ');
     try {
-      const formattedStatus = (newStatus || 'in_progress').replace(/_/g, ' ');
-      const payload = {
-        status: newStatus,
-        note: `Status updated to ${formattedStatus}`,
-      };
+      const payload = { status: newStatus, note: `${STATUS_LABEL[newStatus] || label} — ${user?.name || 'staff'}` };
       if (departmentId) payload.departmentId = departmentId;
-      await api.put(`/civic/reports/${reportId}`, payload).catch(() => null);
-      
-      setReports(prev => prev.map(r => {
-        if (r.id === reportId) {
-          const deptObj = depts.find(d => d.id === departmentId);
-          const updatedTimeline = [
-            ...(r.timeline || []),
-            {
-              id: `tl-${Date.now()}`,
-              status: newStatus,
-              label: `Status: ${formattedStatus.toUpperCase()}`,
-              note: `Updated by ${user?.name || 'Administrator'}`,
-              createdAt: new Date().toISOString()
-            }
-          ];
-          return {
-            ...r,
-            status: newStatus,
-            department: deptObj ? deptObj.name : r.department,
-            departmentId: departmentId || r.departmentId,
-            timeline: updatedTimeline
-          };
-        }
-        return r;
-      }));
-
-      if (selectedReport && selectedReport.id === reportId) {
-        setSelectedReport(prev => ({
-          ...prev,
-          status: newStatus,
-          department: depts.find(d => d.id === departmentId)?.name || prev.department,
-          departmentId: departmentId || prev.departmentId,
-          timeline: [
-            ...(prev.timeline || []),
-            {
-              id: `tl-${Date.now()}`,
-              status: newStatus,
-              label: `Status: ${formattedStatus.toUpperCase()}`,
-              note: `Updated by ${user?.name || 'Administrator'}`,
-              createdAt: new Date().toISOString()
-            }
-          ]
-        }));
-      }
-      toast.success(`Report status updated to ${formattedStatus}`);
+      const res = await api.put(`/civic/reports/${reportId}`, payload);
+      applyReport(res.data.data);
+      toast.success(`Report marked ${label}`);
     } catch (err) {
-      toast.error('Failed to update status');
+      toast.error(errorText(err, 'Could not update the report'));
     }
   };
 
@@ -803,6 +471,33 @@ export function CivicPage() {
 
       {/* Reports Grid */}
       {(() => {
+        if (isLoading && reports.length === 0) {
+          return (
+            <GlassCard className="text-center py-20">
+              <RefreshCw size={32} className="mx-auto text-blue-500 mb-3 animate-spin" />
+              <p className="text-slate-500 dark:text-slate-400 text-sm">Loading civic reports…</p>
+            </GlassCard>
+          );
+        }
+        if (loadError) {
+          return (
+            <GlassCard className="text-center py-16">
+              <AlertTriangle size={40} className="mx-auto text-amber-500 mb-3" />
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{loadError}</h3>
+              <GlassButton variant="ghost" size="sm" onClick={fetchData} className="mt-4 mx-auto">Try again</GlassButton>
+            </GlassCard>
+          );
+        }
+        if (reports.length === 0) {
+          return (
+            <GlassCard className="text-center py-20">
+              <HardHat size={48} className="mx-auto text-blue-500 mb-4 opacity-50" />
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200">No civic reports yet</h3>
+              <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm">Spotted a pothole, broken light or blocked drain? Report it and it is routed to the right department.</p>
+              <GlassButton size="sm" onClick={() => setIsModalOpen(true)} className="mt-4 mx-auto">Report an issue</GlassButton>
+            </GlassCard>
+          );
+        }
         if (filteredReports.length === 0) {
           return (
             <GlassCard className="text-center py-20">
@@ -841,9 +536,7 @@ export function CivicPage() {
                         src={resolveImageUrl(report.images[0])} 
                         alt={report.title} 
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                        onError={(e) => {
-                          e.target.src = 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80';
-                        }}
+                        onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800">

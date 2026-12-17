@@ -97,6 +97,9 @@ const SatelliteImageryPanel = lazy(() => import('./components/satellite/Satellit
 const EvacuationRouter = lazy(() => import('./components/evacuation/EvacuationRouter').then(module => ({ default: module.EvacuationRouter || module.default })));
 const AlertsPage = lazy(() => import('./pages/AlertsPage').then(module => ({ default: module.AlertsPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(module => ({ default: module.ProfilePage })));
+const FieldOpsPage = lazy(() => import('./pages/FieldOpsPage').then(module => ({ default: module.FieldOpsPage })));
+const MissingPersonsPage = lazy(() => import('./pages/MissingPersonsPage').then(module => ({ default: module.MissingPersonsPage })));
+const ReliefPage = lazy(() => import('./pages/ReliefPage').then(module => ({ default: module.ReliefPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(module => ({ default: module.AdminPage })));
 
 function ScreenLoader() {
@@ -180,6 +183,12 @@ function AppContent() {
               <Route path="/evacuation" element={<EvacuationRouter />} />
               <Route path="/damage-assessment" element={<DamageAssessmentPage />} />
               <Route path="/reports" element={<DamageAssessmentPage />} />
+              <Route path="/missing" element={<MissingPersonsPage />} />
+              <Route path="/relief" element={<ReliefPage />} />
+
+              <Route element={<RoleRoute roles={['responder', 'government', 'admin']} />}>
+                <Route path="/field" element={<FieldOpsPage />} />
+              </Route>
               
               {/* Government / Admin / Department Only */}
               <Route element={<RoleRoute roles={['government', 'admin', 'department_op']} />}>

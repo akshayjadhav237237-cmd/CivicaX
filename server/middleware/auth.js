@@ -18,7 +18,7 @@ async function resolveUser(decoded) {
 
   try {
     const user = await prisma.user.findUnique({ where: { id: decoded.userId }, select: SAFE_USER_FIELDS });
-    if (user) return { user };
+    if (user && !user.email.endsWith('@deleted.civicax')) return { user };
     return { error: { status: 401, code: 'USER_NOT_FOUND', message: 'Account no longer exists' } };
   } catch (dbErr) {
     logger.warn(`[Auth] DB unavailable while resolving user: ${dbErr.message}`);

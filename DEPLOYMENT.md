@@ -96,7 +96,7 @@ npx prisma validate
 npx prisma migrate deploy
 
 # Seed demo users, emergency zones, and Kedarnath telemetry
-node seeds/seed.js
+npm run seed   # idempotent: demo accounts + Kedarnath reference data (the server also does this on boot)
 ```
 
 ---

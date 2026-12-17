@@ -18,7 +18,10 @@
     "register": "Register",
     "logout": "Log Out",
     "evacuation": "Evacuation routes",
-    "satellite": "Satellite imagery"
+    "satellite": "Satellite imagery",
+    "field": "Field operations",
+    "relief": "Relief camps",
+    "missing": "Missing persons"
   },
   "topbar": {
     "search_placeholder": "Search ID, Zone, or Incident...",
