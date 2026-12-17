@@ -5,7 +5,8 @@ import './index.css';
 import App from './App.jsx';
 
 // Register Service Worker for PWA and Mountain Valley Offline Resilience
-if ('serviceWorker' in navigator) {
+// The service worker caches root-relative URLs, so only register it when served from '/'
+if ('serviceWorker' in navigator && import.meta.env.BASE_URL === '/') {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
