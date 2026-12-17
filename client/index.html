@@ -1,23 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CivicaX — AI-powered civic command center for early warning, civic reporting, and public safety." />
-    <meta name="theme-color" content="#0F172A" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="CivicaX — physics-based flood early warning and civic command for the Mandakini basin, Kedarnath. Satellite rainfall, soil moisture and river hydraulics turned into street-level alerts." />
+    <meta name="theme-color" content="#06080F" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="CivicaX" />
+    <meta property="og:title" content="CivicaX — See the flood before it happens" />
+    <meta property="og:description" content="Hyperlocal disaster intelligence for Himalayan river basins." />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/pwa-192x192.svg" />
-    <title>CivicaX — Civic Command Center</title>
-    <!-- Google Fonts: Inter (modern, minimalist Swiss-grade typography) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <title>CivicaX — See the flood before it happens</title>
+    <script>
+      // Apply the saved theme before first paint (no light flash on dark devices)
+      try {
+        var t = JSON.parse(localStorage.getItem('civicax-theme') || 'null');
+        var dark = t && t.state && typeof t.state.isDark === 'boolean' ? t.state.isDark : true;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

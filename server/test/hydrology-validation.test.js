@@ -241,3 +241,23 @@ describe('3. Data handling', () => {
     assert.ok(p.riverStatus && typeof p.riverStatus.overflowRatio === 'number');
   });
 });
+
+describe('4. Browser engine parity', () => {
+  it('client/src/lib/hydro/engine.js produces identical results to the server engine', async () => {
+    const path = require('node:path');
+    const { pathToFileURL } = require('node:url');
+    const file = path.resolve(__dirname, '../../client/src/lib/hydro/engine.js');
+    if (!require('node:fs').existsSync(file)) return; // server deployed without the client tree
+    const client = await import(pathToFileURL(file).href);
+    const cases = [
+      {},
+      scenario({ currentMmHr: 0, past6hMm: 0, next6hMm: 0, forecast24hMm: 0, past72hMm: 0 }, 0.18),
+      scenario({ currentMmHr: 6, past6hMm: 25, next6hMm: 20, forecast24hMm: 60, past72hMm: 60, stormHours: 10 }, 0.34),
+      scenario({ currentMmHr: 90, past6hMm: 100, next6hMm: 20, forecast24hMm: 60, past72hMm: 40, stormHours: 2 }, 0.33),
+    ];
+    for (const c of cases) {
+      const at = '2026-07-01T00:00:00.000Z';
+      assert.deepEqual(client.computeBasinRisk({ ...c, at }), engine.computeBasinRisk({ ...c, at }), 'engines drifted — run `npm run sync:engine` in client/');
+    }
+  });
+});

@@ -7,15 +7,12 @@ import { useState, useEffect } from 'react';
  */
 export function useGeolocation() {
   const [location, setLocation] = useState({ lat: 30.7346, lng: 79.0669 }); // Default Kedarnath Temple
-  const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const supported = typeof navigator !== 'undefined' && !!navigator.geolocation;
+  const [error, setError] = useState(supported ? null : 'Geolocation is not supported by your browser');
+  const [isLoading, setIsLoading] = useState(supported);
 
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser');
-      setIsLoading(false);
-      return;
-    }
+    if (!supported) return;
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -36,7 +33,7 @@ export function useGeolocation() {
         maximumAge: 0,
       }
     );
-  }, []);
+  }, [supported]);
 
   return { location, error, isLoading };
 }

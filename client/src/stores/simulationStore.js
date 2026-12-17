@@ -178,7 +178,7 @@ export const useSimulationStore = create((set, get) => ({
     try {
       const alertStore = useAlertStore.getState();
       alertStore.fetchActiveAlerts?.();
-    } catch (_) {}
+    } catch { /* best effort */ }
 
     set({
       isRunning: false,
@@ -293,14 +293,14 @@ export const useSimulationStore = create((set, get) => ({
           isActive: true,
           createdAt: new Date().toISOString(),
         });
-      } catch (_) {}
+      } catch { /* best effort */ }
     } else if (stageIdx === 1) {
       toast.error("🌊 [STAGE 2] Manning Spike: Velocity 9.56 m/s! Discharge 2,840 m³/s — Breach!", {
         duration: 4000,
       });
       try {
         useAlertStore.getState().updateZoneLevel?.('zone-mandakini-ghat-001', 'red');
-      } catch (_) {}
+      } catch { /* best effort */ }
     } else if (stageIdx === 2) {
       toast.success('🧭 [STAGE 3] Evacuation Router: Mandakini Breach Avoided. Ridge Detour Generated!', {
         duration: 4500,

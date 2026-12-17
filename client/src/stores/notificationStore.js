@@ -1,15 +1,12 @@
 import { create } from 'zustand';
 import api from '../services/api';
 
-const DEFAULT_NOTIFICATIONS = [
-  { id: 'notif-1', title: '🚨 Red Alert: Chorabari Outflow Surge', body: 'Immediate mandatory evacuation advisory issued for Kedarnath Temple basin.', isRead: false, createdAt: new Date(Date.now() - 10 * 60 * 1000).toISOString() },
-  { id: 'notif-2', title: '🛣️ Pothole Work Dispatched (CIV-2026-081)', body: 'Roads & Infrastructure team assigned for rapid asphalt cold-mix compaction.', isRead: false, createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString() },
-  { id: 'notif-3', title: '⚠️ Landslide Advisory: Rambara Sector', body: 'Soil saturation reached 82.5%. Trekking route diverted via high ridge path.', isRead: true, createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString() },
-];
+// No placeholder notifications: the list only ever shows what the server (or the live socket) delivered.
+const DEFAULT_NOTIFICATIONS = [];
 
-export const useNotificationStore = create((set, get) => ({
+export const useNotificationStore = create((set) => ({
   notifications: DEFAULT_NOTIFICATIONS,
-  unreadCount: 2,
+  unreadCount: 0,
   isLoading: false,
   isOpen: false,
 
@@ -29,13 +26,13 @@ export const useNotificationStore = create((set, get) => ({
       } else if (Array.isArray(res.data)) {
         list = res.data;
       } else {
-        list = DEFAULT_NOTIFICATIONS;
+        list = DEFAULT_NOTIFICATIONS;  // unexpected payload shape
       }
       const count = typeof payload.unreadCount === 'number' ? payload.unreadCount : list.filter(n => !n.isRead).length;
       set({ notifications: list, unreadCount: count });
     } catch (err) {
-      console.warn('Failed to fetch notifications, using default notifications:', err.message);
-      set({ notifications: DEFAULT_NOTIFICATIONS, unreadCount: DEFAULT_NOTIFICATIONS.filter(n => !n.isRead).length });
+      // Keep whatever we already have (e.g. socket-delivered notifications) when the API is unreachable
+      console.warn('Failed to fetch notifications:', err.message);
     } finally {
       set({ isLoading: false });
     }
@@ -60,7 +57,7 @@ export const useNotificationStore = create((set, get) => ({
           notifications: current.map((n) =>
             n.id === id ? { ...n, isRead: true } : n
           ),
-          unreadCount: Math.max(0, (state.unreadCount || 1) - 1),
+          unreadCount: current.find((n) => n.id === id && !n.isRead) ? Math.max(0, (state.unreadCount || 0) - 1) : state.unreadCount,
         };
       });
     } catch (err) {

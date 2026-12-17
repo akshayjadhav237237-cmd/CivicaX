@@ -10,7 +10,7 @@ import {
 import { GlassButton } from '../ui/GlassButton';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { useWebSocket } from '../../hooks/useWebSocket';
+import { useSocketEvent } from '../../hooks/useWebSocket';
 
 const STATUS_CONFIG = {
   passing: { icon: CheckCircle2, color: 'text-green-700 dark:text-green-300', bg: 'bg-green-50/80 dark:bg-green-950/30',   dot: 'bg-green-500' },
@@ -83,7 +83,7 @@ export function AdminFeatureHealthDashboard() {
 
   useEffect(() => { fetchReports(); }, [fetchReports]);
 
-  useWebSocket('admin:feature-health-update', (payload) => {
+  useSocketEvent('admin:feature-health-update', (payload) => {
     if (payload?.results) {
       setReports(payload.results);
       setLastChecked(new Date());

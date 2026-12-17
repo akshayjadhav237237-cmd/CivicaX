@@ -4,6 +4,8 @@ import api, { refreshSession, bindAuthStore } from '../services/api';
 const USER_KEY = 'civicax_user';
 const TOKEN_KEY = 'civicax_token';
 const OFFLINE_KEY = 'civicax_offline';
+// Non-secret hint that a refresh cookie may exist, so first-time visitors don't hit /auth/refresh
+const HINT_KEY = 'civicax_session_hint';
 
 /** Demo accounts (password: demo1234) — usable offline when the API cannot be reached. */
 export const DEMO_ACCOUNTS = [
@@ -45,6 +47,7 @@ export const useAuthStore = create((set, get) => ({
     write(USER_KEY, JSON.stringify(user));
     write(TOKEN_KEY, accessToken);
     write(OFFLINE_KEY, null);
+    write(HINT_KEY, '1');
     set({ user, accessToken, offline: false, isAuthenticated: true, isLoading: false });
   },
 
@@ -62,6 +65,7 @@ export const useAuthStore = create((set, get) => ({
     write(USER_KEY, null);
     write(TOKEN_KEY, null);
     write(OFFLINE_KEY, null);
+    write(HINT_KEY, null);
     set({ user: null, accessToken: null, offline: false, isAuthenticated: false, isLoading: false });
   },
 
@@ -85,7 +89,7 @@ export const useAuthStore = create((set, get) => ({
         const res = await api.get('/auth/me');
         const verified = res.data?.data?.user;
         if (verified) get()._setSession(verified, get().accessToken);
-      } else {
+      } else if (read(HINT_KEY)) {
         // No token in storage: the httpOnly refresh cookie may still hold a session
         const session = await refreshSession();
         if (session?.user) get()._setSession(session.user, session.accessToken);
@@ -93,6 +97,7 @@ export const useAuthStore = create((set, get) => ({
     } catch (err) {
       if (!isNetworkError(err) && err?.response?.status !== 503) {
         if (accessToken) get()._clear();
+        else write(HINT_KEY, null);
       }
       // Network/503: keep the stored session; requests will retry when the server is back
     } finally {

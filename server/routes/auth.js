@@ -386,6 +386,9 @@ router.post('/reset-password', async (req, res) => {
     logger.info(`[Auth] Password successfully reset for user: ${resetToken.email}`);
     res.json({ success: true, message: 'Password has been reset successfully' });
   } catch (err) {
+    if (isDbDown(err)) {
+      return res.status(503).json({ success: false, error: 'Password reset is temporarily unavailable', code: 'AUTH_SERVICE_UNAVAILABLE' });
+    }
     logger.error('Reset password error:', err);
     res.status(500).json({ success: false, error: 'Failed to reset password', code: 'RESET_PASSWORD_ERROR' });
   }

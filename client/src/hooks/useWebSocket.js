@@ -3,15 +3,40 @@ import { io } from 'socket.io-client';
 import { useAuthStore } from '../stores/authStore';
 import { useAlertStore } from '../stores/alertStore';
 import { useNotificationStore } from '../stores/notificationStore';
+import { useRiskStore } from '../stores/riskStore';
 import toast from 'react-hot-toast';
 
 // Explicit VITE_WS_URL → origin of an absolute VITE_API_BASE_URL → same origin (Vite dev proxy)
-const WS_URL = (() => {
+export const WS_URL = (() => {
   if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL.trim();
   const apiBase = import.meta.env.VITE_API_BASE_URL;
   if (apiBase && /^https?:\/\//.test(apiBase)) return new URL(apiBase).origin;
   return typeof window !== 'undefined' ? window.location.origin : undefined;
 })();
+
+// Extra per-event listeners (e.g. admin dashboards) dispatched from the single
+// app-wide socket, so components never open a second connection.
+const eventListeners = new Map();
+
+function dispatch(event, payload) {
+  const set = eventListeners.get(event);
+  if (set) set.forEach((fn) => fn(payload));
+}
+
+/** Subscribe to one socket event on the shared connection opened by <App/>. */
+export function useSocketEvent(event, handler) {
+  const handlerRef = useRef(handler);
+  useEffect(() => {
+    handlerRef.current = handler;
+  });
+  useEffect(() => {
+    if (!event) return undefined;
+    const fn = (payload) => handlerRef.current?.(payload);
+    if (!eventListeners.has(event)) eventListeners.set(event, new Set());
+    eventListeners.get(event).add(fn);
+    return () => eventListeners.get(event)?.delete(fn);
+  }, [event]);
+}
 
 export function useWebSocket() {
   const socketRef = useRef(null);
@@ -52,6 +77,8 @@ export function useWebSocket() {
         }
       }
     });
+
+    socket.onAny((event, payload) => dispatch(event, payload));
 
     socket.on('disconnect', () => {
       setIsConnected(false);
@@ -100,6 +127,11 @@ export function useWebSocket() {
       }
     });
 
+    // Live basin assessment from the hydrology pipeline
+    socket.on('flood:risk-update', (payload) => {
+      useRiskStore.getState().applyUpdate(payload);
+    });
+
     socket.on('notification:new', (notification) => {
       addNotification(notification);
       toast(notification.title, { icon: '🔔' });
@@ -108,14 +140,6 @@ export function useWebSocket() {
     return socket;
   }, [user, addAlert, updateAlert, updateZoneLevel, addNotification]);
 
-  const disconnect = useCallback(() => {
-    if (socketRef.current) {
-      socketRef.current.disconnect();
-      socketRef.current = null;
-    }
-  }, []);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const socket = connect();
     return () => {
@@ -123,6 +147,5 @@ export function useWebSocket() {
     };
   }, [connect]);
 
-  // eslint-disable-next-line react-hooks/refs
-  return { isConnected, reconnectAttempts, socket: socketRef.current };
+  return { isConnected, reconnectAttempts };
 }

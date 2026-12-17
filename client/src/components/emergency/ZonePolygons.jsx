@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GeoJSON, Popup, Tooltip, useMap } from 'react-leaflet';
+import { useRiskStore, findLiveZone } from '../../stores/riskStore';
 
 // ---------------------------------------------------------------------------
 // Flood-prediction fill & border colors keyed by alertLevel
@@ -296,6 +297,7 @@ export const KEDARNATH_FALLBACK_ZONES = KEDARNATH_MICRO_ZONES;
 export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, socket, onSelectZone }) {
   const map = useMap();
   const [floodLevels, setFloodLevels] = useState(() => new Map());
+  const risk = useRiskStore((st) => st.risk);
 
   // Subscribe to WebSocket flood-prediction updates
   useEffect(() => {
@@ -323,7 +325,8 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
   // Style function per zone
   function styleZone(feature) {
     const zoneId = feature?.properties?.id;
-    const level = feature?.properties?.level || singleAlertLevel || 'green';
+    const live = findLiveZone(risk, zoneId);
+    const level = live?.level || (zones && zones.length > 0 ? feature?.properties?.level : null) || singleAlertLevel || 'green';
     const flood = floodLevels.get(zoneId);
     const activeLevel = flood?.alertLevel || level;
     return FLOOD_COLORS[activeLevel] || FLOOD_COLORS.green;
@@ -351,16 +354,29 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
       {displayZones.map((zone, i) => {
         const zoneId = zone?.properties?.id || `zone-micro-${i}`;
         const props = zone?.properties || {};
-        const level = props.level || 'green';
+        // Numbers come from the live engine (or a live socket prediction) — never from the static fixture
+        const live = findLiveZone(risk, zoneId);
         const flood = floodLevels.get(zoneId);
-        const activeLevel = flood?.alertLevel || level;
+        const activeLevel = flood?.alertLevel || live?.level || (zones && zones.length > 0 ? props.level : null) || 'green';
         const colorMeta = FLOOD_COLORS[activeLevel] || FLOOD_COLORS.green;
 
         const streetName = props.streetName || props.name || 'Kedarnath Sector';
-        const waterDepth = props.inundationDepth || (flood?.waterDepthM ? `${flood.waterDepthM} m` : activeLevel === 'red' ? '1.85 m' : activeLevel === 'orange' ? '0.75 m' : activeLevel === 'yellow' ? '0.30 m' : '0.00 m');
-        const flowAndFill = props.flowAndFill || (flood?.streamVelocityMs ? `${flood.streamVelocityMs} m/s` : activeLevel === 'red' ? '3.8 m/s • Fills in 12 min' : activeLevel === 'orange' ? '2.4 m/s • Fills in 25 min' : activeLevel === 'yellow' ? '1.6 m/s • Fills in 45 min' : '0.0 m/s • Safe');
-        const hazardReason = props.hazardReason || props.description || flood?.summary || 'Active micro-corridor under high-resolution hydrological surveillance.';
-        const evacuationAction = props.evacuationAction || (activeLevel === 'red' ? 'Immediate mandatory evacuation to safe high ridge.' : 'Stay alert and monitor emergency broadcast.');
+        const depthM = flood?.waterDepthM ?? live?.depthAtZoneM;
+        const waterDepth = depthM === undefined || depthM === null ? '—' : depthM > 0 ? `${Number(depthM).toFixed(2)} m` : 'Dry';
+        const velocity = flood?.streamVelocityMs ?? live?.velocityMs;
+        const flowAndFill = live
+          ? `${velocity != null ? `${Number(velocity).toFixed(1)} m/s · ` : ''}river ${Math.round((live.loadRatio || 0) * 100)}% of capacity`
+          : '—';
+        const hazardReason = flood?.summary
+          || (live ? `Engine zone ${live.code} (${live.name}): peak flow ${live.peakDischargeM3s} m³/s vs. bankfull capacity ${live.capacityM3s} m³/s.` : null)
+          || props.description || 'Live hydrology for this street is not available yet.';
+        const evacuationAction = activeLevel === 'red'
+          ? 'Move uphill to the nearest safe zone now and follow official instructions.'
+          : activeLevel === 'orange' ? 'Prepare to evacuate: keep away from the riverbank and keep your phone charged.'
+          : activeLevel === 'yellow' ? 'Stay alert and avoid low paths near the river.'
+          : 'No action needed. Keep monitoring alerts.';
+        const zoneScore = live?.hydraulicScore;
+        const discharge = live?.peakDischargeM3s;
 
         const key = `${zoneId}-${floodLevels.size}-${activeLevel}`;
 
@@ -373,7 +389,7 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
             centerLng = sum[0] / coords.length;
             centerLat = sum[1] / coords.length;
           }
-        } catch {}
+        } catch { /* malformed geometry: keep default centre */ }
 
         return (
           <GeoJSON
@@ -431,9 +447,9 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
                   >
                     {activeLevel.toUpperCase()} ALERT
                   </span>
-                  {props.rainfall && (
+                  {risk?.inputs?.currentMmHr != null && risk?.quality?.rain !== 'missing' && (
                     <span style={{ fontSize: 11, fontWeight: 700, color: '#0F172A', fontFamily: 'var(--font-mono)' }}>
-                      🌧️ {props.rainfall}
+                      🌧️ {risk.inputs.currentMmHr} mm/hr
                     </span>
                   )}
                 </div>
@@ -485,12 +501,12 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
 
                 {/* Secondary stats row: Risk Score & River Discharge */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9, color: '#64748B', paddingTop: 4, borderTop: '1px solid #E2E8F0' }}>
-                  <span>Risk Score: <b style={{ color: colorMeta.color }}>{props.floodRisk ? `${props.floodRisk}/100` : (activeLevel === 'red' ? '92.4/100' : activeLevel === 'orange' ? '71.8/100' : '44.5/100')}</b></span>
-                  <span>Discharge: <b>{props.riverDischarge || '420 m³/s'}</b></span>
+                  <span>Zone score: <b style={{ color: colorMeta.color }}>{zoneScore != null ? `${Math.round(zoneScore)}/100` : '—'}</b></span>
+                  <span>Peak flow: <b>{discharge != null ? `${discharge} m³/s` : '—'}</b></span>
                 </div>
 
                 {/* Mandatory Evacuation Badge */}
-                {(props.evacuationOrder || activeLevel === 'red') && (
+                {activeLevel === 'red' && (
                   <div style={{ marginTop: 6, background: '#DC2626', color: '#FFFFFF', padding: '4px 6px', borderRadius: 6, fontSize: 9.5, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--font-heading)', letterSpacing: '0.04em' }}>
                     🚨 MANDATORY EVACUATION IN EFFECT
                   </div>

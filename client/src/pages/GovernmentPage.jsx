@@ -3,7 +3,7 @@ import {
   Building2, Calculator, Users, ShieldAlert, Activity,
   CheckCircle, Plus, Satellite, ClipboardList,
   Truck, AlertTriangle, RefreshCw,
-  Info, Zap, Clock
+  Info, Zap, Clock, LayoutDashboard, FileText, MapPin, Radio
 } from 'lucide-react';
 
 import { useAuth } from '../hooks/useAuth';

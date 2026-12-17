@@ -1,5 +1,4 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import toast from 'react-hot-toast';
 import { GlassCard } from '../ui/GlassCard';
 import { useTranslation } from '../../i18n';
 import api from '../../services/api';
@@ -18,379 +17,9 @@ const ALERT_BADGE = {
 };
 
 // ─── Fallback Predictions for Mandakini Basin & Kedarnath Valley ──────────────
-const ZONE_FALLBACK_PREDICTIONS = {
-  'zone-kedarnath-001': {
-    zoneId: 'zone-kedarnath-001',
-    zoneName: 'Chorabari Glacial Lake Catchment & Kedarnath Temple Basin',
-    alertLevel: 'red',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 94.5, forecast24h: 148.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.385, saturationPercent: 88, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 3.45,
-      velocityKmh: 12.4,
-      dischargeM3s: 420.0,
-      capacityM3s: 280.0,
-      isOverflowing: true,
-      overflowRatio: 1.50,
-      overflowVolumeM3s: 140.0,
-      etaMinutes: 14,
-      force: 92,
-      explanation: 'Critical glacier melt runoff combined with 94.5 mm/hr rainfall has exceeded Mandakini channel capacity.',
-    },
-    runoff: {
-      runoffMM: 78.4,
-      runoffPercent: 83,
-      curveNumber: 88,
-      explanation: 'Steep Himalayan rocky slope with high saturation leads to immediate sheet runoff into Mandakini channel.',
-    },
-    populationAtRisk: 4200,
-    resourcesNeeded: {
-      rescueBoats: 6,
-      ambulances: 4,
-      reliefKits: 12600,
-      evacuationBuses: 8,
-    },
-    summary: 'CRITICAL: Chorabari Glacial Lake catchment experiencing severe precipitation (94.5 mm/hr). Mandakini river velocity at 3.45 m/s with estimated 14-minute flood wave ETA to Kedarnath temple precinct.',
-  },
-  'zone-rambara-002': {
-    zoneId: 'zone-rambara-002',
-    zoneName: 'Rambara Gorge & Mandakini River Sector',
-    alertLevel: 'orange',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 72.0, forecast24h: 110.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.362, saturationPercent: 78, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 2.85,
-      velocityKmh: 10.3,
-      dischargeM3s: 310.0,
-      capacityM3s: 260.0,
-      isOverflowing: true,
-      overflowRatio: 1.19,
-      overflowVolumeM3s: 50.0,
-      etaMinutes: 28,
-      force: 74,
-      explanation: 'Gorge bottleneck causing backwater effect. Trekking trail landslide hazard active.',
-    },
-    runoff: {
-      runoffMM: 54.2,
-      runoffPercent: 75,
-      curveNumber: 82,
-      explanation: 'Gorge sidewalls experiencing debris flow and rapid saturation.',
-    },
-    populationAtRisk: 1850,
-    resourcesNeeded: {
-      rescueBoats: 3,
-      ambulances: 3,
-      reliefKits: 5550,
-      evacuationBuses: 5,
-    },
-    summary: 'ALERT: Rambara Gorge bottleneck experiencing high water velocity (2.85 m/s). Debris flow and landslide warning active along pedestrian trail.',
-  },
-  'zone-gaurikund-003': {
-    zoneId: 'zone-gaurikund-003',
-    zoneName: 'Gaurikund Basecamp & Thermal Springs',
-    alertLevel: 'yellow',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 48.2, forecast24h: 75.0, unit: 'mm/hr', source: 'Open-Meteo HighRes' },
-    soilMoisture: { value: 0.320, saturationPercent: 65, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 2.10,
-      velocityKmh: 7.6,
-      dischargeM3s: 185.0,
-      capacityM3s: 220.0,
-      isOverflowing: false,
-      overflowRatio: 0.84,
-      overflowVolumeM3s: 0,
-      etaMinutes: null,
-      force: 45,
-      explanation: 'River water level rising near thermal springs; currently contained within channel.',
-    },
-    runoff: {
-      runoffMM: 32.0,
-      runoffPercent: 66,
-      curveNumber: 76,
-      explanation: 'Moderate runoff into river basin. Parking area drainage active.',
-    },
-    populationAtRisk: 950,
-    resourcesNeeded: null,
-    summary: 'WATCH: Mandakini river level rising near Gaurikund hot springs. Current rainfall 48.2 mm/hr. Continuous monitoring advised.',
-  },
-  'zone-guptkashi-004': {
-    zoneId: 'zone-guptkashi-004',
-    zoneName: 'Guptkashi & Triyuginarayan Safe Haven Plateau',
-    alertLevel: 'green',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 14.0, forecast24h: 25.0, unit: 'mm/hr', source: 'Open-Meteo HighRes' },
-    soilMoisture: { value: 0.210, saturationPercent: 42, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 1.20,
-      velocityKmh: 4.3,
-      dischargeM3s: 45.0,
-      capacityM3s: 300.0,
-      isOverflowing: false,
-      overflowRatio: 0.15,
-      overflowVolumeM3s: 0,
-      etaMinutes: null,
-      force: 15,
-      explanation: 'Nominal highland flow. Plateau completely elevated above flood risk zone.',
-    },
-    runoff: {
-      runoffMM: 8.5,
-      runoffPercent: 60,
-      curveNumber: 68,
-      explanation: 'Normal soil absorption on agricultural and plateau land.',
-    },
-    populationAtRisk: 0,
-    resourcesNeeded: null,
-    summary: 'ALL CLEAR: Guptkashi Plateau operating as safe haven. All weather and hydrological parameters nominal.',
-  },
-  'zone-mandakini-ghat-001': {
-    zoneId: 'zone-mandakini-ghat-001',
-    zoneName: 'Mandakini Riverfront Ghat Road • Ward 1',
-    alertLevel: 'red',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 94.5, forecast24h: 148.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.385, saturationPercent: 88, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 3.80,
-      velocityKmh: 13.68,
-      dischargeM3s: 420.0,
-      capacityM3s: 280.0,
-      isOverflowing: true,
-      overflowRatio: 1.50,
-      overflowVolumeM3s: 140.0,
-      etaMinutes: 12,
-      force: 95,
-      explanation: 'Direct overtopping of Mandakini retaining wall; 1.85m water depth on ghat road.',
-    },
-    runoff: { runoffMM: 78.4, runoffPercent: 83, curveNumber: 88, explanation: 'Immediate sheet runoff into Mandakini ghat promenade.' },
-    populationAtRisk: 1450,
-    resourcesNeeded: { rescueBoats: 6, ambulances: 4, reliefKits: 4350, evacuationBuses: 8 },
-    summary: 'MANDATORY EVACUATION: Mandakini Riverfront Ghat Road experiencing 1.85m inundation depth at 3.8 m/s velocity. Fills within 12 minutes.',
-  },
-  'zone-temple-bazaar-002': {
-    zoneId: 'zone-temple-bazaar-002',
-    zoneName: 'Temple Bazaar Marg • Central Precinct',
-    alertLevel: 'orange',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 76.0, forecast24h: 120.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.370, saturationPercent: 81, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 2.40,
-      velocityKmh: 8.64,
-      dischargeM3s: 310.0,
-      capacityM3s: 270.0,
-      isOverflowing: true,
-      overflowRatio: 1.15,
-      overflowVolumeM3s: 40.0,
-      etaMinutes: 25,
-      force: 72,
-      explanation: 'Backwater drainage choke in central market street; 0.75m depth.',
-    },
-    runoff: { runoffMM: 61.2, runoffPercent: 78, curveNumber: 84, explanation: 'Corridor runoff accumulating near commercial shops.' },
-    populationAtRisk: 820,
-    resourcesNeeded: { rescueBoats: 2, ambulances: 2, reliefKits: 2460, evacuationBuses: 3 },
-    summary: 'WARNING: Temple Bazaar Marg water depth rising to 0.75m. Move inventory and pilgrims to Upper Square.',
-  },
-  'zone-saraswati-bridge-003': {
-    zoneId: 'zone-saraswati-bridge-003',
-    zoneName: 'Saraswati Sangam Bridge • Sector 2',
-    alertLevel: 'yellow',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 48.2, forecast24h: 75.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.330, saturationPercent: 68, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 1.60,
-      velocityKmh: 5.76,
-      dischargeM3s: 185.0,
-      capacityM3s: 210.0,
-      isOverflowing: false,
-      overflowRatio: 0.88,
-      overflowVolumeM3s: 0,
-      etaMinutes: 45,
-      force: 50,
-      explanation: 'Saraswati stream swell near pedestrian abutments; 0.30m water across apron.',
-    },
-    runoff: { runoffMM: 34.0, runoffPercent: 67, curveNumber: 77, explanation: 'Moderate tributary inflow into Mandakini confluence.' },
-    populationAtRisk: 340,
-    resourcesNeeded: null,
-    summary: 'WATCH: Saraswati Sangam Bridge pedestrian crossing water level at 0.30m. Exercise caution on abutment.',
-  },
-  'zone-upper-helipad-004': {
-    zoneId: 'zone-upper-helipad-004',
-    zoneName: 'Upper Helipad Ridge • Safe Haven Base',
-    alertLevel: 'green',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 14.0, forecast24h: 25.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.200, saturationPercent: 40, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 0.0,
-      velocityKmh: 0.0,
-      dischargeM3s: 45.0,
-      capacityM3s: 350.0,
-      isOverflowing: false,
-      overflowRatio: 0.12,
-      overflowVolumeM3s: 0,
-      etaMinutes: null,
-      force: 10,
-      explanation: 'Elevated bedrock plateau safe from inundation. Designated evacuation hub.',
-    },
-    runoff: { runoffMM: 8.0, runoffPercent: 55, curveNumber: 65, explanation: 'Well-drained ridge topography.' },
-    populationAtRisk: 0,
-    resourcesNeeded: null,
-    summary: 'SAFE HAVEN: Upper Helipad Ridge operating as primary triage and airlift evacuation hub.',
-  },
-  'zone-rambara-bridge-005': {
-    zoneId: 'zone-rambara-bridge-005',
-    zoneName: 'Rambara Bridge & Gorge Crossing',
-    alertLevel: 'red',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 82.5, forecast24h: 130.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.380, saturationPercent: 86, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 4.10,
-      velocityKmh: 14.76,
-      dischargeM3s: 380.0,
-      capacityM3s: 260.0,
-      isOverflowing: true,
-      overflowRatio: 1.46,
-      overflowVolumeM3s: 120.0,
-      etaMinutes: 18,
-      force: 90,
-      explanation: 'Severe canyon chokepoint; 1.20m water depth across trekking trail bridge.',
-    },
-    runoff: { runoffMM: 68.0, runoffPercent: 80, curveNumber: 86, explanation: 'Gorge debris slurry surging down slopes.' },
-    populationAtRisk: 1120,
-    resourcesNeeded: { rescueBoats: 4, ambulances: 3, reliefKits: 3360, evacuationBuses: 6 },
-    summary: 'MANDATORY EVACUATION: Rambara Bridge submerged by 1.20m. Trek path suspended; SDRF active.',
-  },
-  'zone-lincholi-track-006': {
-    zoneId: 'zone-lincholi-track-006',
-    zoneName: 'Lincholi Track • Mid-Valley Route',
-    alertLevel: 'orange',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 64.0, forecast24h: 95.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.350, saturationPercent: 75, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 2.20,
-      velocityKmh: 7.92,
-      dischargeM3s: 260.0,
-      capacityM3s: 240.0,
-      isOverflowing: true,
-      overflowRatio: 1.08,
-      overflowVolumeM3s: 20.0,
-      etaMinutes: 35,
-      force: 65,
-      explanation: 'Mountain sheet runoff crossing paved mule path; 0.60m depth.',
-    },
-    runoff: { runoffMM: 48.0, runoffPercent: 72, curveNumber: 80, explanation: 'Slope runoff flowing across path.' },
-    populationAtRisk: 650,
-    resourcesNeeded: { rescueBoats: 2, ambulances: 2, reliefKits: 1950, evacuationBuses: 3 },
-    summary: 'WARNING: Lincholi Track experiencing 0.60m runoff across trail. Maintain safety lines.',
-  },
-  'zone-gaurikund-kund-007': {
-    zoneId: 'zone-gaurikund-kund-007',
-    zoneName: 'Gaurikund Kund Lane • Thermal Springs',
-    alertLevel: 'orange',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 52.0, forecast24h: 80.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.340, saturationPercent: 72, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 2.00,
-      velocityKmh: 7.20,
-      dischargeM3s: 210.0,
-      capacityM3s: 200.0,
-      isOverflowing: true,
-      overflowRatio: 1.05,
-      overflowVolumeM3s: 10.0,
-      etaMinutes: 30,
-      force: 60,
-      explanation: 'Embankment seepage flooding lower thermal pools by 0.50m.',
-    },
-    runoff: { runoffMM: 38.0, runoffPercent: 70, curveNumber: 78, explanation: 'Ghat steps drainage overflow.' },
-    populationAtRisk: 480,
-    resourcesNeeded: { rescueBoats: 2, ambulances: 2, reliefKits: 1440, evacuationBuses: 2 },
-    summary: 'WARNING: Gaurikund Thermal Kund Lane flooded by 0.50m. Lower pools evacuated.',
-  },
-  'zone-gaurikund-bus-008': {
-    zoneId: 'zone-gaurikund-bus-008',
-    zoneName: 'Gaurikund Bus Terminal & Taxi Stand',
-    alertLevel: 'yellow',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 42.0, forecast24h: 65.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.310, saturationPercent: 62, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 1.20,
-      velocityKmh: 4.32,
-      dischargeM3s: 160.0,
-      capacityM3s: 220.0,
-      isOverflowing: false,
-      overflowRatio: 0.73,
-      overflowVolumeM3s: 0,
-      etaMinutes: 60,
-      force: 35,
-      explanation: 'Culvert backflow onto parking tarmac; 0.25m standing water.',
-    },
-    runoff: { runoffMM: 26.0, runoffPercent: 64, curveNumber: 74, explanation: 'Asphalt surface drainage load.' },
-    populationAtRisk: 310,
-    resourcesNeeded: null,
-    summary: 'WATCH: Gaurikund Bus Terminal parking loop has 0.25m water depth. Vehicle staging prioritized.',
-  },
-  'zone-sonprayag-bay-009': {
-    zoneId: 'zone-sonprayag-bay-009',
-    zoneName: 'Sonprayag Shuttle Bay • NH-107 Junction',
-    alertLevel: 'green',
-    timestamp: new Date().toISOString(),
-    rainfall: { current: 18.5, forecast24h: 30.0, unit: 'mm/hr', source: 'NASA GPM (IMERG)' },
-    soilMoisture: { value: 0.220, saturationPercent: 44, source: 'NASA SMAP L3' },
-    riverStatus: {
-      velocityMs: 0.50,
-      velocityKmh: 1.80,
-      dischargeM3s: 65.0,
-      capacityM3s: 320.0,
-      isOverflowing: false,
-      overflowRatio: 0.20,
-      overflowVolumeM3s: 0,
-      etaMinutes: null,
-      force: 15,
-      explanation: 'Normal transit corridor operations. River level well below road deck.',
-    },
-    runoff: { runoffMM: 10.0, runoffPercent: 58, curveNumber: 66, explanation: 'Smooth roadway culvert discharge.' },
-    populationAtRisk: 0,
-    resourcesNeeded: null,
-    summary: 'ALL CLEAR: Sonprayag Shuttle Bay operating normally with minimal 0.05m road moisture.',
-  },
-};
-
-// Aliases for legacy zone IDs
-ZONE_FALLBACK_PREDICTIONS['zone-gamma-003'] = {
-  ...ZONE_FALLBACK_PREDICTIONS['zone-mandakini-ghat-001'],
-  zoneId: 'zone-gamma-003',
-};
-ZONE_FALLBACK_PREDICTIONS['zone-beta-002'] = {
-  ...ZONE_FALLBACK_PREDICTIONS['zone-rambara-bridge-005'],
-  zoneId: 'zone-beta-002',
-};
-ZONE_FALLBACK_PREDICTIONS['zone-alpha-001'] = {
-  ...ZONE_FALLBACK_PREDICTIONS['zone-gaurikund-kund-007'],
-  zoneId: 'zone-alpha-001',
-};
-ZONE_FALLBACK_PREDICTIONS['zone-delta-004'] = {
-  ...ZONE_FALLBACK_PREDICTIONS['zone-upper-helipad-004'],
-  zoneId: 'zone-delta-004',
-};
-
-function getFallbackPrediction(id, name) {
-  if (id && ZONE_FALLBACK_PREDICTIONS[id]) {
-    return { ...ZONE_FALLBACK_PREDICTIONS[id], timestamp: new Date().toISOString() };
-  }
-  return {
-    ...ZONE_FALLBACK_PREDICTIONS['zone-kedarnath-001'],
-    zoneId: id || 'zone-kedarnath-001',
-    zoneName: name || 'Chorabari Lake Catchment & Kedarnath Temple Basin',
-    timestamp: new Date().toISOString(),
-  };
+// No invented fallback predictions: if the server cannot give one, the panel says so.
+function getFallbackPrediction() {
+  return null;
 }
 
 // ─── Small helpers ────────────────────────────────────────────────────────────
@@ -472,13 +101,13 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
       } else {
         const fb = getOfflinePrediction(activeZone) || getFallbackPrediction(activeZone, zoneName);
         setPrediction(fb);
-        if (onPredictionLoad) onPredictionLoad(fb);
+        if (fb && onPredictionLoad) onPredictionLoad(fb);
       }
     } catch (err) {
       console.warn('[FloodPredictionPanel] Fetch prediction error, using live Mandakini fallback:', err);
       const fb = getOfflinePrediction(activeZone) || getFallbackPrediction(activeZone, zoneName);
       setPrediction(fb);
-      if (onPredictionLoad) onPredictionLoad(fb);
+      if (fb && onPredictionLoad) onPredictionLoad(fb);
     }
   }, [activeZone, zoneName, onPredictionLoad]);
 
@@ -530,13 +159,13 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
       } else {
         const fb = getOfflinePrediction(activeZone) || getFallbackPrediction(activeZone, zoneName);
         setPrediction(fb);
-        if (onPredictionLoad) onPredictionLoad(fb);
+        if (fb && onPredictionLoad) onPredictionLoad(fb);
       }
     } catch (err) {
       console.warn('[FloodPredictionPanel] Load data sync using Mandakini fallback:', err.message);
       const fb = getOfflinePrediction(activeZone) || getFallbackPrediction(activeZone, zoneName);
       setPrediction(fb);
-      if (onPredictionLoad) onPredictionLoad(fb);
+      if (fb && onPredictionLoad) onPredictionLoad(fb);
     } finally {
       setLoading(false);
       setLoadingMessage('');
@@ -549,9 +178,9 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
   };
 
   useEffect(() => {
-    const fb = getFallbackPrediction(activeZone, zoneName);
-    setPrediction(fb);
-    if (onPredictionLoad) onPredictionLoad(fb);
+    const cached = getOfflinePrediction(activeZone);
+    setPrediction(cached || null);
+    if (cached && onPredictionLoad) onPredictionLoad(cached);
 
     loadData();
 
@@ -571,16 +200,25 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
     };
   }, [activeZone, zoneName]);
 
-  // ── Derived values (with safe fallbacks) ──────────────────────────────────
-  const activePred = prediction || getFallbackPrediction(activeZone, zoneName);
+  // ── Derived values ─────────────────────────────────────────────────────────
+  if (!prediction) {
+    return loading ? <LoadingSkeleton message={loadingMessage} /> : (
+      <GlassCard padding="p-5">
+        <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Zone prediction unavailable</p>
+        <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>The prediction service could not be reached. The basin status above is still live.</p>
+        <button type="button" onClick={handleRefresh} className="mt-3 text-xs font-semibold text-azure-500">Try again</button>
+      </GlassCard>
+    );
+  }
+  const activePred = prediction;
   const {
-    alertLevel = 'red',
+    alertLevel = 'green',
     timestamp = new Date().toISOString(),
     rainfall,
     soilMoisture,
     riverStatus,
     runoff,
-    populationAtRisk = 4200,
+    populationAtRisk = 0,
     resourcesNeeded,
     summary,
   } = activePred;
@@ -590,7 +228,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
   const showResources = alertLevel === 'orange' || alertLevel === 'red';
 
   // Soil moisture bar colour
-  const soilPercent = soilMoisture?.saturationPercent ?? 82.5;
+  const soilPercent = soilMoisture?.saturationPercent ?? null;
   const soilBarColor =
     soilPercent > 80 ? 'bg-red-500'
     : soilPercent > 50 ? 'bg-yellow-500'
@@ -654,9 +292,9 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
       )}
 
       {/* ── Soil Saturation ── */}
-      {soilMoisture && (
+      {soilMoisture && soilPercent != null && (
         <DataRow icon="💧" label={t("metrics.soil_saturation", null, "Soil Saturation")}>
-          {soilPercent}% (NASA SMAP)
+          {soilPercent}% ({soilMoisture.source || 'soil moisture'})
           <ProgressBar percent={soilPercent} colorClass={soilBarColor} />
         </DataRow>
       )}

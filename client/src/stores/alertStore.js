@@ -7,7 +7,7 @@ import {
   getOfflineZones,
 } from '../services/offlineSync';
 
-export const useAlertStore = create((set, get) => ({
+export const useAlertStore = create((set) => ({
   zones: getOfflineZones() || [],
   activeAlerts: getOfflineAlerts() || [],
   isLoadingZones: false,
@@ -44,14 +44,9 @@ export const useAlertStore = create((set, get) => ({
       // Response shape: { success, data: [...] }
       const alerts = data?.data ?? data ?? [];
       const validAlerts = Array.isArray(alerts) ? alerts : [];
-      if (validAlerts.length > 0) {
-        saveOfflineAlerts(validAlerts);
-        set({ activeAlerts: validAlerts });
-      } else {
-        // Fallback to offline cached alerts if response empty
-        const cached = getOfflineAlerts();
-        set({ activeAlerts: cached });
-      }
+      // An empty list from the server is a real answer ("no active alerts"), not a reason to show stale cache
+      saveOfflineAlerts(validAlerts);
+      set({ activeAlerts: validAlerts });
     } catch (err) {
       console.warn('[AlertStore] Network fetch failed, activating offline persisted alerts:', err.message);
       const cached = getOfflineAlerts();
