@@ -6,7 +6,7 @@ import { forwardRef, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { AlertCircle, Eye, EyeOff, Loader2, ArrowLeft, Check } from 'lucide-react';
-import { Logo } from '../landing/LandingNav';
+import { Logo } from '../brand/Logo';
 import { useLiveRisk, timeAgo } from '../landing/useLiveRisk';
 import { LEVEL_STYLE, finePointer } from '../landing/interactive';
 
@@ -48,7 +48,7 @@ function ContourPanel() {
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,8,15,0.6),transparent_30%,transparent_60%,rgba(5,8,15,0.95))]" />
 
       <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-        <Link to="/" aria-label="CivicaX home"><Logo /></Link>
+        <Link to="/" aria-label="CivicaX home" className="text-white"><Logo /></Link>
         <div>
           <p className="max-w-[440px] text-[clamp(1.8rem,2.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-white">
             Street-level flood warnings for the <span className="font-serif-accent text-azure-300">Mandakini</span> valley.
@@ -79,7 +79,7 @@ export function AuthShell({ title, subtitle, children, footer, back = { to: '/',
           <Link to={back.to} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] text-slate-400 transition-colors hover:text-white">
             <ArrowLeft className="h-4 w-4" />{back.label}
           </Link>
-          <Link to="/" className="lg:hidden" aria-label="CivicaX home"><Logo /></Link>
+          <Link to="/" className="text-white lg:hidden" aria-label="CivicaX home"><Logo /></Link>
         </div>
         <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>

@@ -17,13 +17,13 @@ const SOURCES = ['NASA GPM IMERG', 'NASA SMAP', 'Open-Meteo', 'SRTM 30 m DEM', '
 export function SourcesMarquee() {
   const row = [...SOURCES, ...SOURCES];
   return (
-    <section aria-label="Data sources and methods" className="relative overflow-hidden border-y border-white/[0.06] bg-[#04060c] py-6">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#04060c] to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#04060c] to-transparent" />
+    <section aria-label="Data sources and methods" className="relative overflow-hidden border-y border-lp-ink/[0.06] bg-lp-bg py-6">
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-lp-bg to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-lp-bg to-transparent" />
       <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-12 hover:[animation-play-state:paused]">
         {row.map((s, i) => (
-          <span key={i} className="flex items-center gap-12 whitespace-nowrap font-mono text-[12.5px] uppercase tracking-[0.18em] text-slate-500">
-            {s}<span className="h-1 w-1 rounded-full bg-slate-700" />
+          <span key={i} className="flex items-center gap-12 whitespace-nowrap font-mono text-[12.5px] uppercase tracking-[0.18em] text-lp-faint">
+            {s}<span className="h-1 w-1 rounded-full bg-lp-ink/20" />
           </span>
         ))}
       </div>
@@ -39,11 +39,11 @@ export function Story() {
       <div className="grid gap-14 lg:grid-cols-[1.1fr_1fr] lg:items-end">
         <div>
           <Reveal><div className="eyebrow text-risk-orange">Why this exists</div></Reveal>
-          <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+          <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-lp-fg">
             <RevealText text="In June 2013 the Mandakini rose faster than any warning could travel." serifWords={['faster']} />
           </h2>
           <Reveal delay={0.1}>
-            <p className="mt-6 max-w-[560px] text-[16.5px] leading-relaxed text-slate-400">
+            <p className="mt-6 max-w-[560px] text-[16.5px] leading-relaxed text-lp-muted">
               A cloudburst and the collapse of the Chorabari lake sent a wall of water through Kedarnath, Rambara, Gaurikund and Sonprayag.
               The rain was visible from orbit hours earlier. What was missing was a system that turned that signal into
               a decision for every street, every responder and every pilgrim on the trail.
@@ -59,12 +59,12 @@ export function Story() {
           ].map(([v, l], i) => (
             <Reveal key={i} delay={i * 0.08}>
               <SpotlightCard className="h-full p-5" color="rgba(249,115,22,0.10)">
-                <div className="font-mono text-[clamp(1.6rem,3vw,2.3rem)] leading-none tabular-nums text-white">{v}</div>
-                <div className="mt-3 text-[13px] leading-snug text-slate-400">{l}</div>
+                <div className="font-mono text-[clamp(1.6rem,3vw,2.3rem)] leading-none tabular-nums text-lp-fg">{v}</div>
+                <div className="mt-3 text-[13px] leading-snug text-lp-muted">{l}</div>
               </SpotlightCard>
             </Reveal>
           ))}
-          <p className="col-span-2 mt-1 text-[11px] text-slate-600">Figures for 2013 from Government of Uttarakhand and NDMA reports; rainfall approximate.</p>
+          <p className="col-span-2 mt-1 text-[11px] text-lp-faint">Figures for 2013 from Government of Uttarakhand and NDMA reports; rainfall approximate.</p>
         </div>
       </div>
     </section>
@@ -102,11 +102,11 @@ export function Pillars() {
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div className="max-w-[680px]">
           <Reveal><div className="eyebrow text-azure-400">One platform, four pillars</div></Reveal>
-          <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-white">
+          <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-lp-fg">
             <RevealText text="Built for the whole chain of response." serifWords={['whole']} />
           </h2>
         </div>
-        <Reveal delay={0.1}><p className="max-w-[360px] text-[15px] leading-relaxed text-slate-400">Every pillar reads the same live risk picture, so a citizen alert, a responder dispatch and a collector’s briefing never disagree.</p></Reveal>
+        <Reveal delay={0.1}><p className="max-w-[360px] text-[15px] leading-relaxed text-lp-muted">Every pillar reads the same live risk picture, so a citizen alert, a responder dispatch and a collector’s briefing never disagree.</p></Reveal>
       </div>
 
       <div className="mt-14 grid gap-4 lg:grid-cols-12">
@@ -114,13 +114,13 @@ export function Pillars() {
           <Reveal key={p.title} delay={i * 0.06} className={p.span}>
             <SpotlightCard tilt color={p.color} className="h-full p-7 sm:p-8">
               <div className="flex h-full flex-col">
-                <div className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                <div className="grid h-11 w-11 place-items-center rounded-xl border border-lp-ink/[0.08] bg-lp-ink/[0.03]">
                   <p.icon className="h-5 w-5" style={{ color: p.accent }} />
                 </div>
-                <h3 className="mt-6 text-[22px] font-semibold tracking-[-0.015em] text-white">{p.title}</h3>
-                <p className="mt-3 max-w-[520px] text-[15px] leading-relaxed text-slate-400">{p.body}</p>
+                <h3 className="mt-6 text-[22px] font-semibold tracking-[-0.015em] text-lp-fg">{p.title}</h3>
+                <p className="mt-3 max-w-[520px] text-[15px] leading-relaxed text-lp-muted">{p.body}</p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-7">
-                  {p.tags.map((t) => <span key={t} className="rounded-full border border-white/[0.08] px-3 py-1 text-[12px] text-slate-400">{t}</span>)}
+                  {p.tags.map((t) => <span key={t} className="rounded-full border border-lp-ink/[0.08] px-3 py-1 text-[12px] text-lp-muted">{t}</span>)}
                 </div>
               </div>
             </SpotlightCard>
@@ -137,9 +137,9 @@ export function Pillars() {
         ].map(([Icon, t, d], i) => (
           <Reveal key={t} delay={0.1 + i * 0.05}>
             <SpotlightCard className="h-full p-5">
-              <Icon className="h-[18px] w-[18px] text-slate-300" />
-              <div className="mt-4 text-[15px] font-medium text-white">{t}</div>
-              <div className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500">{d}</div>
+              <Icon className="h-[18px] w-[18px] text-lp-text" />
+              <div className="mt-4 text-[15px] font-medium text-lp-fg">{t}</div>
+              <div className="mt-1.5 text-[13.5px] leading-relaxed text-lp-faint">{d}</div>
             </SpotlightCard>
           </Reveal>
         ))}
@@ -178,10 +178,10 @@ export function Roles() {
   };
 
   return (
-    <section id="roles" className="relative border-t border-white/[0.06] bg-[#05070e]">
+    <section id="roles" className="relative border-t border-lp-ink/[0.06] bg-lp-bg2">
       <div className="mx-auto max-w-[1240px] px-5 py-28 sm:px-8 md:py-36">
         <Reveal><div className="eyebrow text-signal-400">Try it as anyone</div></Reveal>
-        <h2 className="mt-4 max-w-[760px] text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-white">
+        <h2 className="mt-4 max-w-[760px] text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-lp-fg">
           <RevealText text="Five roles. One live picture." serifWords={['live']} />
         </h2>
 
@@ -194,13 +194,13 @@ export function Roles() {
                 <button
                   key={a.role} type="button" role="tab" aria-selected={on}
                   onClick={() => setSel(a)} onMouseEnter={() => setSel(a)}
-                  className={`relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors ${on ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}
+                  className={`relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors ${on ? 'text-lp-fg' : 'text-lp-muted hover:text-lp-fg'}`}
                 >
-                  {on && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-2xl border border-white/10 bg-white/[0.05]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                  {on && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-2xl border border-lp-ink/10 bg-lp-ink/[0.05]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
                   <I className="relative h-4 w-4" />
                   <span className="relative">
                     <span className="block text-[15px] font-medium">{a.label}</span>
-                    <span className="hidden text-[12px] text-slate-500 lg:block">{a.name}</span>
+                    <span className="hidden text-[12px] text-lp-faint lg:block">{a.name}</span>
                   </span>
                 </button>
               );
@@ -212,14 +212,14 @@ export function Roles() {
               <motion.div key={sel.role} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="text-[13px] text-slate-500">Demo account</div>
-                    <div className="mt-1 text-[24px] font-semibold tracking-tight text-white">{sel.name}</div>
-                    <div className="text-[14px] text-slate-400">{sel.label} · {sel.city}</div>
+                    <div className="text-[13px] text-lp-faint">Demo account</div>
+                    <div className="mt-1 text-[24px] font-semibold tracking-tight text-lp-fg">{sel.name}</div>
+                    <div className="text-[14px] text-lp-muted">{sel.label} · {sel.city}</div>
                   </div>
                   <Magnetic strength={0.25}>
                     <button
                       type="button" onClick={() => tryRole(sel)} disabled={!!busy}
-                      className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-medium text-[#04060c] transition-colors hover:bg-azure-300 disabled:opacity-70"
+                      className="inline-flex h-11 items-center gap-2 rounded-full bg-lp-fg px-5 text-[14px] font-medium text-lp-bg transition-colors hover:bg-lp-cta-hover disabled:opacity-70"
                     >
                       {busy === sel.role ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                       Try as {sel.label.toLowerCase()} <ArrowRight className="h-4 w-4" />
@@ -229,12 +229,12 @@ export function Roles() {
                 <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                   {info.sees.map((s, i) => (
                     <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }}
-                      className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-[14px] text-slate-300">
+                      className="flex items-center gap-3 rounded-xl border border-lp-ink/[0.06] bg-lp-ink/[0.02] px-4 py-3 text-[14px] text-lp-text">
                       <span className="h-1.5 w-1.5 rounded-full bg-azure-400" />{s}
                     </motion.li>
                   ))}
                 </ul>
-                <p className="mt-6 font-mono text-[11.5px] text-slate-600">Demo login · {sel.email} · password {DEMO_PASSWORD}</p>
+                <p className="mt-6 font-mono text-[11.5px] text-lp-faint">Demo login · {sel.email} · password {DEMO_PASSWORD}</p>
               </motion.div>
             </AnimatePresence>
           </SpotlightCard>
@@ -252,19 +252,19 @@ export function FinalCTA() {
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_80%_at_50%_100%,rgba(47,111,234,0.28),transparent_70%)]" />
       <div aria-hidden className="grid-bg absolute inset-0 opacity-40 [mask-image:radial-gradient(60%_70%_at_50%_80%,#000,transparent)]" />
       <div className="relative mx-auto max-w-[900px] px-5 py-32 text-center sm:px-8 md:py-44">
-        <h2 className="text-[clamp(2.2rem,6vw,4.6rem)] font-semibold leading-[1] tracking-[-0.035em] text-white">
+        <h2 className="text-[clamp(2.2rem,6vw,4.6rem)] font-semibold leading-[1] tracking-[-0.035em] text-lp-fg">
           <RevealText text="The next storm is already on the forecast." className="block" serifWords={['forecast.']} />
         </h2>
         <Reveal delay={0.15}>
-          <p className="mx-auto mt-6 max-w-[520px] text-[16.5px] leading-relaxed text-slate-400">Create a free account to get street-level alerts for the valley, or sign in to your department’s command view.</p>
+          <p className="mx-auto mt-6 max-w-[520px] text-[16.5px] leading-relaxed text-lp-muted">Create a free account to get street-level alerts for the valley, or sign in to your department’s command view.</p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Magnetic>
-              <Link to="/register" className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[15px] font-medium text-[#04060c] transition-colors hover:bg-azure-300">
+              <Link to="/register" className="group inline-flex h-12 items-center gap-2 rounded-full bg-lp-fg px-7 text-[15px] font-medium text-lp-bg transition-colors hover:bg-lp-cta-hover">
                 Create free account <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </Magnetic>
             <Magnetic strength={0.25}>
-              <Link to="/login" className="inline-flex h-12 items-center rounded-full border border-white/15 bg-white/[0.04] px-7 text-[15px] text-white backdrop-blur-md transition-colors hover:bg-white/[0.08]">
+              <Link to="/login" className="inline-flex h-12 items-center rounded-full border border-lp-ink/15 bg-lp-ink/[0.04] px-7 text-[15px] text-lp-fg backdrop-blur-md transition-colors hover:bg-lp-ink/[0.08]">
                 Sign in
               </Link>
             </Magnetic>
@@ -277,11 +277,11 @@ export function FinalCTA() {
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-white/[0.06] bg-[#04060c]">
+    <footer className="border-t border-lp-ink/[0.06] bg-lp-bg">
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />
-          <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-slate-500">Hyperlocal flood intelligence and civic response for the Kedarnath–Mandakini valley, Uttarakhand.</p>
+          <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-lp-faint">Hyperlocal flood intelligence and civic response for the Kedarnath–Mandakini valley, Uttarakhand.</p>
         </div>
         {[
           ['Product', [['#engine', 'Flood engine'], ['#how', 'How it works'], ['#platform', 'Platform'], ['#roles', 'Roles']]],
@@ -289,21 +289,21 @@ export function LandingFooter() {
           ['Emergency', [['tel:112', 'National emergency · 112'], ['tel:1070', 'State EOC · 1070'], ['tel:1077', 'District control · 1077']]],
         ].map(([h, links]) => (
           <div key={h}>
-            <div className="text-[12px] font-medium uppercase tracking-[0.14em] text-slate-500">{h}</div>
+            <div className="text-[12px] font-medium uppercase tracking-[0.14em] text-lp-faint">{h}</div>
             <ul className="mt-4 space-y-2.5">
               {links.map(([href, l]) => (
                 <li key={l}>
-                  {href.startsWith('/') ? <Link to={href} className="text-[14px] text-slate-400 hover:text-white">{l}</Link>
-                    : <a href={href} className="text-[14px] text-slate-400 hover:text-white">{l}</a>}
+                  {href.startsWith('/') ? <Link to={href} className="text-[14px] text-lp-muted hover:text-lp-fg">{l}</Link>
+                    : <a href={href} className="text-[14px] text-lp-muted hover:text-lp-fg">{l}</a>}
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
-      <div className="mx-auto flex max-w-[1240px] flex-col justify-between gap-3 border-t border-white/[0.06] px-5 py-6 text-[12.5px] text-slate-600 sm:flex-row sm:px-8">
+      <div className="mx-auto flex max-w-[1240px] flex-col justify-between gap-3 border-t border-lp-ink/[0.06] px-5 py-6 text-[12.5px] text-lp-faint sm:flex-row sm:px-8">
         <span>© {new Date().getFullYear()} CivicaX. Forecasts are decision support — always follow official evacuation orders.</span>
-        <a href="https://github.com/akshayjadhav237237-cmd/CivicaX" className="inline-flex items-center gap-1.5 hover:text-slate-300" target="_blank" rel="noreferrer"><Github className="h-3.5 w-3.5" />Source</a>
+        <a href="https://github.com/akshayjadhav237237-cmd/CivicaX" className="inline-flex items-center gap-1.5 hover:text-lp-fg" target="_blank" rel="noreferrer"><Github className="h-3.5 w-3.5" />Source</a>
       </div>
     </footer>
   );

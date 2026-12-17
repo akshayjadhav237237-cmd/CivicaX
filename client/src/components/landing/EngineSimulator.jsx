@@ -17,8 +17,8 @@ function Slider({ icon: Icon, label, value, min, max, step, unit, onChange, form
   return (
     <label className="block">
       <div className="mb-2 flex items-center justify-between text-[13px]">
-        <span className="flex items-center gap-2 text-slate-400"><Icon className="h-3.5 w-3.5" />{label}</span>
-        <span className="font-mono tabular-nums text-white">{format(value)}<span className="ml-1 text-slate-500">{unit}</span></span>
+        <span className="flex items-center gap-2 text-lp-muted"><Icon className="h-3.5 w-3.5" />{label}</span>
+        <span className="font-mono tabular-nums text-lp-fg">{format(value)}<span className="ml-1 text-lp-faint">{unit}</span></span>
       </div>
       <input
         type="range" min={min} max={max} step={step} value={value}
@@ -37,11 +37,11 @@ function Gauge({ score, level }) {
   return (
     <div className="relative mx-auto w-[200px]">
       <svg viewBox="0 0 180 100" className="w-full">
-        <path d="M16 92 A 74 74 0 0 1 164 92" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="10" strokeLinecap="round" />
+        <path d="M16 92 A 74 74 0 0 1 164 92" fill="none" stroke="var(--lp-ink)" strokeOpacity="0.08" strokeWidth="10" strokeLinecap="round" />
         {/* tier ticks at 40/60/80 */}
         {[40, 60, 80].map((t) => {
           const a = Math.PI * (1 - t / 100);
-          return <line key={t} x1={90 + Math.cos(a) * 64} y1={92 - Math.sin(a) * 64} x2={90 + Math.cos(a) * 84} y2={92 - Math.sin(a) * 84} stroke="rgba(255,255,255,0.25)" strokeWidth="1" />;
+          return <line key={t} x1={90 + Math.cos(a) * 64} y1={92 - Math.sin(a) * 64} x2={90 + Math.cos(a) * 84} y2={92 - Math.sin(a) * 84} stroke="var(--lp-ink)" strokeOpacity="0.25" strokeWidth="1" />;
         })}
         <motion.path
           d="M16 92 A 74 74 0 0 1 164 92" fill="none" strokeWidth="10" strokeLinecap="round"
@@ -52,7 +52,7 @@ function Gauge({ score, level }) {
         />
       </svg>
       <div className="absolute inset-x-0 bottom-0 text-center">
-        <div className="font-mono text-[44px] font-medium leading-none tabular-nums text-white">{Math.round(score)}</div>
+        <div className="font-mono text-[44px] font-medium leading-none tabular-nums text-lp-fg">{Math.round(score)}</div>
         <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: s.color }}>{s.label}</div>
       </div>
     </div>
@@ -62,7 +62,7 @@ function Gauge({ score, level }) {
 function ZoneProfile({ zones }) {
   return (
     <div className="relative">
-      <div className="mb-3 flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.14em] text-slate-500">
+      <div className="mb-3 flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.14em] text-lp-faint">
         <span>Kedarnath · 3,540 m</span><span>Sonprayag · 1,810 m</span>
       </div>
       <div className="relative grid grid-cols-5 gap-2">
@@ -78,14 +78,14 @@ function ZoneProfile({ zones }) {
               >
                 {z.code}
               </motion.div>
-              <div className="mt-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-center">
-                <div className="truncate text-[11.5px] text-slate-300" title={z.name}>{z.name.replace(/^Mandakini /, '')}</div>
-                <div className="mt-1.5 font-mono text-[15px] tabular-nums" style={{ color: z.loadRatio >= 1 ? s.color : '#E2E8F0' }}>{Math.round(z.loadRatio * 100)}%</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-600">of capacity</div>
-                <div className="mt-1.5 text-[11px] text-slate-400">
+              <div className="mt-2.5 rounded-xl border border-lp-ink/[0.06] bg-lp-ink/[0.02] p-2.5 text-center">
+                <div className="truncate text-[11.5px] text-lp-text" title={z.name}>{z.name.replace(/^Mandakini /, '')}</div>
+                <div className="mt-1.5 font-mono text-[15px] tabular-nums" style={{ color: z.loadRatio >= 1 ? s.color : 'var(--lp-text)' }}>{Math.round(z.loadRatio * 100)}%</div>
+                <div className="text-[10px] uppercase tracking-wider text-lp-faint">of capacity</div>
+                <div className="mt-1.5 text-[11px] text-lp-muted">
                   {z.depthAtZoneM > 0 ? <span style={{ color: s.color }}>{z.depthAtZoneM.toFixed(2)} m deep</span> : 'dry'}
                 </div>
-                <div className="text-[10.5px] text-slate-500">{i === 0 ? 'peak in ' + z.timeToPeakMin + ' min' : `+${z.waveEtaMin} min`}</div>
+                <div className="text-[10.5px] text-lp-faint">{i === 0 ? 'peak in ' + z.timeToPeakMin + ' min' : `+${z.waveEtaMin} min`}</div>
               </div>
             </motion.div>
           );
@@ -109,12 +109,12 @@ export function EngineSimulator() {
     <section id="engine" className="relative mx-auto max-w-[1240px] px-5 py-28 sm:px-8 md:py-36">
       <div className="max-w-[720px]">
         <Reveal><div className="eyebrow text-azure-400">The engine · runs in your browser</div></Reveal>
-        <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-white">
+        <h2 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-lp-fg">
           <RevealText text="Same physics that warns the valley." className="block" />
-          <RevealText text="Now in your hands." className="block text-slate-500" delay={0.15} serifWords={['hands']} />
+          <RevealText text="Now in your hands." className="block text-lp-faint" delay={0.15} serifWords={['hands']} />
         </h2>
         <Reveal delay={0.1}>
-          <p className="mt-5 text-[16.5px] leading-relaxed text-slate-400">
+          <p className="mt-5 text-[16.5px] leading-relaxed text-lp-muted">
             Change the weather and watch the SCS curve-number runoff, unit-hydrograph peak and Manning channel capacity
             recompute for every micro-zone from Kedarnath to Sonprayag. It is the exact engine the server runs on live satellite data — not an animation.
           </p>
@@ -128,7 +128,7 @@ export function EngineSimulator() {
               <button
                 key={pr.id} type="button"
                 onClick={() => { setP(pr); setActive(pr.id); }}
-                className={`rounded-full border px-3.5 py-1.5 text-[13px] transition-colors ${active === pr.id ? 'border-white bg-white text-[#04060c]' : 'border-white/10 text-slate-300 hover:border-white/25 hover:text-white'}`}
+                className={`rounded-full border px-3.5 py-1.5 text-[13px] transition-colors ${active === pr.id ? 'border-lp-fg bg-lp-fg text-lp-bg' : 'border-lp-ink/10 text-lp-text hover:border-lp-ink/25 hover:text-lp-fg'}`}
               >
                 {pr.label}
               </button>
@@ -142,12 +142,12 @@ export function EngineSimulator() {
               <Slider icon={Sprout} label="Soil moisture" value={p.soil} min={0.05} max={0.45} step={0.01} unit="m³/m³" onChange={set('soil')} format={(v) => v.toFixed(2)} />
               <Slider icon={Droplets} label="Rain in last 3 days" value={p.past72} min={0} max={300} step={5} unit="mm" onChange={set('past72')} />
 
-              <div className="rounded-2xl border border-white/[0.06] bg-black/20 p-4">
-                <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-slate-500">Runoff chain</div>
+              <div className="rounded-2xl border border-lp-ink/[0.06] bg-lp-ink/[0.03] p-4">
+                <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-lp-faint">Runoff chain</div>
                 <dl className="grid grid-cols-3 gap-2 text-center">
-                  <div><dt className="text-[10.5px] text-slate-500">Curve no.</dt><dd className="font-mono text-[17px] text-white">{result.runoff.curveNumber.toFixed(0)}</dd></div>
-                  <div><dt className="text-[10.5px] text-slate-500">Storm</dt><dd className="font-mono text-[17px] text-white">{Math.round(result.runoff.stormDepthMm)}<span className="text-[10px] text-slate-500"> mm</span></dd></div>
-                  <div><dt className="text-[10.5px] text-slate-500">Runoff</dt><dd className="font-mono text-[17px] text-white">{result.runoff.runoffMm.toFixed(1)}<span className="text-[10px] text-slate-500"> mm</span></dd></div>
+                  <div><dt className="text-[10.5px] text-lp-faint">Curve no.</dt><dd className="font-mono text-[17px] text-lp-fg">{result.runoff.curveNumber.toFixed(0)}</dd></div>
+                  <div><dt className="text-[10.5px] text-lp-faint">Storm</dt><dd className="font-mono text-[17px] text-lp-fg">{Math.round(result.runoff.stormDepthMm)}<span className="text-[10px] text-lp-faint"> mm</span></dd></div>
+                  <div><dt className="text-[10.5px] text-lp-faint">Runoff</dt><dd className="font-mono text-[17px] text-lp-fg">{result.runoff.runoffMm.toFixed(1)}<span className="text-[10px] text-lp-faint"> mm</span></dd></div>
                 </dl>
               </div>
             </div>
@@ -156,18 +156,18 @@ export function EngineSimulator() {
               <div className="grid items-center gap-6 sm:grid-cols-[220px_1fr]">
                 <Gauge score={result.score} level={result.level} />
                 <div className="space-y-3">
-                  <p className="text-[14.5px] leading-relaxed text-slate-300">{result.recommendation}</p>
+                  <p className="text-[14.5px] leading-relaxed text-lp-text">{result.recommendation}</p>
                   <div>
-                    <div className="mb-1.5 flex justify-between text-[11px] text-slate-500">
+                    <div className="mb-1.5 flex justify-between text-[11px] text-lp-faint">
                       <span>Composite index R = {Math.round(result.compositeScore)}</span>
                       <span>Hydraulic H = {Math.round(result.hydraulicScore)}</span>
                     </div>
-                    <div className="flex h-2 overflow-hidden rounded-full bg-white/[0.05]">
+                    <div className="flex h-2 overflow-hidden rounded-full bg-lp-ink/[0.05]">
                       {[['rain', '#4C8DFF'], ['forecast', '#7AAEFF'], ['soil', '#2EE6C5'], ['slope', '#64748B']].map(([k, c]) => (
                         <motion.div key={k} animate={{ width: `${contrib[k] || 0}%` }} style={{ background: c }} title={k} />
                       ))}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-slate-500">
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-lp-faint">
                       {[['Rain', '#4C8DFF'], ['Forecast', '#7AAEFF'], ['Soil', '#2EE6C5'], ['Slope', '#64748B']].map(([k, c]) => (
                         <span key={k} className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />{k}</span>
                       ))}
@@ -186,9 +186,9 @@ export function EngineSimulator() {
                   [Users, 'People exposed', (result.populationAtRisk || 0).toLocaleString('en-IN')],
                   [Truck, 'Rescue boats', res.rescueBoats ?? 0],
                 ].map(([Icon, l, v]) => (
-                  <div key={l} className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5">
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500"><Icon className="h-3 w-3" />{l}</div>
-                    <div className="mt-1 font-mono text-[18px] tabular-nums text-white">{v}</div>
+                  <div key={l} className="rounded-2xl border border-lp-ink/[0.06] bg-lp-ink/[0.02] p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] text-lp-faint"><Icon className="h-3 w-3" />{l}</div>
+                    <div className="mt-1 font-mono text-[18px] tabular-nums text-lp-fg">{v}</div>
                   </div>
                 ))}
               </div>
