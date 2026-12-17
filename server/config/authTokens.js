@@ -47,7 +47,7 @@ function verifyRefresh(token) {
 }
 
 /**
- * Refresh cookie. The SPA (Vercel) and API (Railway) live on different sites,
+ * Refresh cookie. The SPA (GitHub Pages) and API (Render) live on different sites,
  * so in production the cookie must be SameSite=None; Secure to be sent at all.
  */
 function refreshCookieOptions() {

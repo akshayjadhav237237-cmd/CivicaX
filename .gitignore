@@ -49,3 +49,6 @@ Thumbs.db
 .railway/
 **/.railway/
 *.log
+
+# Uploaded report photos (local dev; production uses Supabase Storage)
+server/uploads/*/*

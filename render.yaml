@@ -1,0 +1,39 @@
+# Render Blueprint — CivicaX API on Render's free plan.
+# Render → New → Blueprint → pick this repo. Fill in the values marked "sync: false" when asked.
+# Database and photo storage are on Supabase (free); see DEPLOYMENT.md.
+services:
+  - type: web
+    name: civicax-api
+    runtime: node
+    plan: free
+    region: singapore            # closest Render region to Uttarakhand
+    rootDir: server
+    buildCommand: npm ci && npx prisma generate
+    startCommand: npm run start:migrate   # applies migrations, then starts the API
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Supabase → Connect → ORMs/Prisma. Transaction pooler, port 6543:
+      - key: DATABASE_URL
+        sync: false
+      # Supabase session pooler, port 5432 (used only for migrations):
+      - key: DIRECT_URL
+        sync: false
+      # Supabase → Project Settings → API: project URL and the service_role / secret key
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://akshayjadhav237237-cmd.github.io
+      # Optional: AI-written briefings (otherwise rule-based)
+      - key: GEMINI_API_KEY
+        sync: false

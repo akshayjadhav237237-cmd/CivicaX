@@ -1,4 +1,4 @@
-# ── Root Dockerfile for Monorepo Cloud Deployments (Railway, Render, Fly.io) ──
+# ── Root Dockerfile for Monorepo Cloud Deployments (Render, Fly.io, Koyeb) ──
 FROM node:22-alpine AS builder
 
 WORKDIR /app/server

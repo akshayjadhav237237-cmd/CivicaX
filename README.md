@@ -6,8 +6,8 @@
 
 <br/>
 
-[![Live Production Demo](https://img.shields.io/badge/🌐_Live_Demo-civicax--indol.vercel.app-6366f1?style=for-the-badge&logo=vercel&logoColor=white)](https://civicax-indol.vercel.app)
-[![API Gateway](https://img.shields.io/badge/⚡_API_Gateway-Railway_Production-22c55e?style=for-the-badge&logo=railway&logoColor=white)](https://civicax-production.up.railway.app)
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-GitHub_Pages-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://akshayjadhav237237-cmd.github.io/CivicaX/)
+[![API](https://img.shields.io/badge/⚡_API-Render_+_Supabase-22c55e?style=for-the-badge&logo=render&logoColor=white)](./DEPLOYMENT.md)
 [![Proprietary License](https://img.shields.io/badge/License-Proprietary_v1.0-dc2626?style=for-the-badge&logo=open-access&logoColor=white)](./LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/akshayjadhav237237-cmd/CivicaX?style=for-the-badge&color=eab308&logo=github)](https://github.com/akshayjadhav237237-cmd/CivicaX/stargazers)
 
@@ -276,7 +276,7 @@ All real-time streaming runs over authenticated Socket.io channels:
 
 ### 📋 Prerequisites
 - **Node.js** v18.0.0 or higher
-- **PostgreSQL** 14+ (or Railway / Supabase Postgres instance)
+- **PostgreSQL** 14+ (local, or a free Supabase project)
 - **Google Gemini API Key** ([Get free API key](https://aistudio.google.com/))
 
 ### 1️⃣ Clone the Repository
@@ -350,8 +350,9 @@ For licensing inquiries or governmental deployment pilots, contact **[Akshay Jad
 
 **Built with pride for Himalayan climate resilience and public safety.**
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com)
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/akshayjadhav237237-cmd/CivicaX)
+
+Free hosting setup (GitHub Pages + Render + Supabase): see [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ⭐ **If you find CivicaX impactful, please consider starring the repository!** ⭐
 

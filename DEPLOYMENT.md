@@ -1,125 +1,74 @@
-# CivicaX Production Deployment Guide
+# CivicaX Deployment Guide (free hosting)
 
-Zero-downtime deployment documentation for CivicaX Backend (`server/`), PostgreSQL Database (Supabase / Railway), and Frontend SPA (`client/` on Vercel).
+CivicaX runs entirely on free plans that do not expire:
 
----
-
-## 🏛 Architecture Overview
-
-```
- ┌─────────────────────────┐               ┌─────────────────────────┐
- │   Vercel Edge Network   │               │     Railway / Render    │
- │   CivicaX Frontend      │   REST / WSS  │     CivicaX Backend     │
- │   (React 19 + Vite)     │ ────────────► │   (Node 22 / Express)   │
- └─────────────────────────┘               └───────────┬─────────────┘
-                                                       │
-                                   Prisma ORM (SSL +   │ PgBouncer Pooling)
-                                                       ▼
-                                           ┌─────────────────────────┐
-                                           │   Supabase PostgreSQL   │
-                                           │   (PostGIS + Realtime)  │
-                                           └─────────────────────────┘
-```
-
----
-
-## 🚀 Option 1: 1-Click Railway Deployment (Recommended)
-
-### Step 1: Connect GitHub Repository
-1. Navigate to [Railway Dashboard](https://railway.app/dashboard).
-2. Click **New Project** → **Deploy from GitHub repo**.
-3. Select the `CivicaX` repository.
-
-### Step 2: Configure Service Settings
-Railway uses the root `railway.json` automatically, but ensure these settings in **Settings**:
-- **Root Directory**: Leave as `/` (monorepo root) or set to `/server`
-- **Build Command**: `cd server && npm install && npx prisma generate` *(set automatically via `railway.json`)*
-- **Start Command**: `npm run start:migrate` *(set automatically via `railway.json`)*
-- **Healthcheck Path**: `/api/v1/health` (or `/health`)
-- **Healthcheck Timeout**: `30` seconds
-- **Restart Policy**: `ON_FAILURE` (Max retries: 5)
-
-### Step 3: Configure Environment Variables
-In Railway **Variables** tab, add:
-| Variable | Value | Description |
+| Part | Service | Free plan notes |
 |---|---|---|
-| `DATABASE_URL` | `postgresql://postgres.[ref]:[pass]@aws-0-[region].pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true` | Supabase or Railway PostgreSQL |
-| `DIRECT_URL` | `postgresql://postgres.[ref]:[pass]@aws-0-[region].pooler.supabase.com:5432/postgres?sslmode=require` | Direct connection for migrations (optional) |
-| `JWT_SECRET` | *(Random 32+ char string)* | Signing secret for access tokens |
-| `JWT_REFRESH_SECRET` | *(Random 32+ char string)* | Signing secret for refresh tokens |
-| `CORS_ORIGIN` | `https://your-frontend.vercel.app,http://localhost:5173` | Allowed frontend origins |
-| `NODE_ENV` | `production` | Production environment flag |
-| `PORT` | `3001` | Server listening port |
+| Frontend (`client/`) | **GitHub Pages** | Built and deployed by `.github/workflows/pages.yml` on every push to `main` |
+| API + Socket.io + flood pipeline (`server/`) | **Render** web service | Sleeps after 15 idle minutes; `.github/workflows/keep-alive.yml` pings it every 10 minutes so it stays up (one service fits in Render's 750 free hours a month) |
+| PostgreSQL | **Supabase** | 500 MB. Paused after a week with no activity, which the flood pipeline's 5-minute writes prevent |
+| Report photos | **Supabase Storage** | 1 GB. Render's disk is wiped on every restart, so photos must live here |
 
-### Step 4: Generate Public Domain
-1. In the service settings, navigate to **Networking** → **Public Networking**.
-2. Click **Generate Domain** (e.g. `civicax-production.up.railway.app`).
-3. Test your health endpoint in the browser or terminal:
-   ```bash
-   curl -s https://civicax-production.up.railway.app/api/v1/health
-   ```
-
----
-
-## 🐘 Option 2: Supabase PostgreSQL Database Setup
-
-### Step 1: Create a Supabase Project
-1. Log in to [Supabase](https://supabase.com).
-2. Click **New Project**, choose your organization, and select the region closest to your Railway backend (e.g., `AWS ap-south-1 Mumbai` or `us-east-1`).
-3. Set a secure database password and save it.
-
-### Step 2: Copy Connection Strings
-1. In Supabase, go to **Project Settings** → **Database** → **Connection strings**.
-2. **Transaction Pooler (Port 6543)** — Used for runtime queries:
-   ```
-   postgresql://postgres.[YOUR-PROJECT-REF]:[YOUR-PASSWORD]@aws-0-[YOUR-REGION].pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true
-   ```
-   *Note: CivicaX's database configuration automatically appends `sslmode=require&pgbouncer=true` if omitted.*
-3. **Session Pooler / Direct Connection (Port 5432)** — Used for schema migrations:
-   ```
-   postgresql://postgres.[YOUR-PROJECT-REF]:[YOUR-PASSWORD]@aws-0-[YOUR-REGION].pooler.supabase.com:5432/postgres?sslmode=require
-   ```
-
-### Step 3: Apply Migrations & Seed Data
-From your local terminal:
-```bash
-# Set your Supabase connection strings
-export DATABASE_URL="postgresql://postgres.[ref]:[pass]@aws-0-[region].pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true"
-export DIRECT_URL="postgresql://postgres.[ref]:[pass]@aws-0-[region].pooler.supabase.com:5432/postgres?sslmode=require"
-
-cd server
-
-# Validate schema
-npx prisma validate
-
-# Push/deploy migrations to Supabase
-npx prisma migrate deploy
-
-# Seed demo users, emergency zones, and Kedarnath telemetry
-npm run seed   # idempotent: demo accounts + Kedarnath reference data (the server also does this on boot)
+```
+ GitHub Pages (React SPA) ──REST / WebSocket──►  Render (Express + Socket.io + pipeline)
+                                                     │                 │
+                                              Prisma (pooled)    Storage API
+                                                     ▼                 ▼
+                                              Supabase Postgres   Supabase Storage
+                                                        ▲
+                       GitHub Actions keep-alive ───────┘ (pings /health every 10 min)
 ```
 
+Total cost: ₹0. Setup takes about 20 minutes.
+
 ---
 
-## ⚡ Option 3: Vercel Frontend Deployment
+## 1. Supabase — database and photo storage
 
-### Step 1: Import Project in Vercel
-1. Log in to [Vercel Dashboard](https://vercel.com).
-2. Click **Add New** → **Project** → select your `CivicaX` repository.
-3. In **Project Settings**:
-   - **Framework Preset**: `Vite`
-   - **Root Directory**: `client`
+1. Sign in at [supabase.com](https://supabase.com) → **New project**. Pick region **Mumbai (ap-south-1)**, set a database password and save it.
+2. When the project is ready, click **Connect** (top bar) → **ORMs** → **Prisma**. Copy the two URLs it shows and put your password in each:
+   - `DATABASE_URL` — **transaction pooler**, port **6543** (ends with `?pgbouncer=true`)
+   - `DIRECT_URL` — **session pooler**, port **5432**
+   > Use the *pooler* host (`…pooler.supabase.com`) for both. The plain "direct connection" host is IPv6-only and Render cannot reach it.
+3. **Project Settings → API** (or **API Keys**): copy the **Project URL** (`SUPABASE_URL`) and the **service_role** key, or a **secret** key on newer projects (`SUPABASE_SERVICE_ROLE_KEY`). This key is a server secret: put it only in Render, never in the frontend or in Git.
 
-### Step 2: Configure Environment Variables
-In the **Environment Variables** section, add:
-| Variable | Value | Description |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://your-railway-app.up.railway.app/api/v1` | Production Railway backend base API URL |
-| `VITE_API_URL` | `https://your-railway-app.up.railway.app` | Production Railway host for WebSockets |
+Nothing else to create: the API applies all migrations, seeds the demo accounts and Kedarnath data, and creates the public `civicax-uploads` storage bucket on first start.
 
-### Step 3: Deploy & Verify
-1. Click **Deploy**.
-2. Once deployed (e.g. `https://civicax.vercel.app`), add this URL to `CORS_ORIGIN` in your Railway backend variables.
+## 2. Render — the API
+
+1. Sign in at [render.com](https://render.com) with GitHub → **New → Blueprint** → choose the `CivicaX` repository. Render reads `render.yaml` and proposes a free web service called `civicax-api` (region Singapore).
+2. Fill in the values it asks for:
+   - `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` from step 1
+   - `GEMINI_API_KEY` — optional, for AI-written briefings ([aistudio.google.com](https://aistudio.google.com/apikey)); leave empty for rule-based briefings
+   
+   `JWT_SECRET` and `JWT_REFRESH_SECRET` are generated for you. `CORS_ORIGIN` is already set to the GitHub Pages site.
+3. **Apply**. The first deploy takes about 5 minutes. When it is live, open `https://<your-service>.onrender.com/health`; it should show `"database":"ONLINE"`.
+4. Note the service URL. If `civicax-api` was taken, Render adds a suffix (e.g. `civicax-api-x1y2.onrender.com`).
+
+## 3. GitHub — point the frontend at the API and keep it awake
+
+In the repository: **Settings → Secrets and variables → Actions → Variables** tab → **New repository variable**:
+
+| Variable | Value |
+|---|---|
+| `VITE_API_BASE_URL` | `https://<your-service>.onrender.com/api/v1` |
+| `API_HEALTH_URL` | `https://<your-service>.onrender.com/health` |
+
+Then **Actions → Deploy client to GitHub Pages → Run workflow** to rebuild the site with the new API URL, and **Actions → Keep API awake → Run workflow** once to check the ping works.
+
+> GitHub stops scheduled workflows in a repository with no commits for 60 days. If that happens, re-enable **Keep API awake** under the Actions tab.
+
+## 4. Check it
+
+Open https://akshayjadhav237237-cmd.github.io/CivicaX/, sign in as `citizen@civicax.demo` / `demo1234`, report a civic issue with a photo, and press **SOS**. In another browser sign in as `responder@civicax.demo` → **Field operations**: the SOS appears live.
+
+## Good to know
+
+- **Cold starts.** If the keep-alive is off, the first request after 15 idle minutes waits up to a minute while Render wakes the API.
+- **Demo data.** The API seeds demo accounts and sample data on boot. Set `SEED_DEMO_DATA=false` on Render to stop that.
+- **Another domain.** If the frontend moves (e.g. Vercel or a custom domain), add its origin to `CORS_ORIGIN` on Render, comma-separated. The API rejects browser requests from any origin not on the list.
+- **Logins in strict browsers.** The frontend (`github.io`) and API (`onrender.com`) are different sites, so the refresh cookie is a third-party cookie. Browsers that block those (Safari, some private modes) sign people out when the 30-minute access token expires. A custom domain for both (e.g. `app.` and `api.` on one domain) avoids this.
+- **Upgrading later.** Render's paid instance ($7/month) removes sleeping; Supabase Pro removes pausing. Nothing in the code changes.
 
 ---
 
@@ -128,7 +77,7 @@ In the **Environment Variables** section, add:
 CivicaX is engineered with automated zero-downtime resilience:
 
 1. **Non-Crashing Database Migrations**:
-   - `startCommand` invokes `node prisma/migrate.js && node index.js`.
+   - Render's start command `npm run start:migrate` runs `node prisma/migrate.js && node index.js`.
    - If PostgreSQL is provisioning or momentarily unreachable, migrations log a warning and exit code 0.
    - The server boots smoothly in **Offline Demo Mode** instead of entering a crash loop.
 
@@ -138,7 +87,7 @@ CivicaX is engineered with automated zero-downtime resilience:
    - Supabase poolers (port 6543) automatically receive `pgbouncer=true&connection_limit=10`.
 
 3. **Multi-Stage Docker Container**:
-   - `server/Dockerfile` builds on `node:22-alpine` with `libc6-compat` and `openssl`.
+   - `Dockerfile` (repo root) and `server/Dockerfile` build on `node:22-alpine` with `libc6-compat` and `openssl`.
    - Employs a non-root user (`civicax:nodejs` UID 1001) for strict security compliance.
    - Caches node modules and pre-generates the Prisma Client during build.
 

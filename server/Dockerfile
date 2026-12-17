@@ -43,7 +43,6 @@ COPY --chown=civicax:nodejs middleware ./middleware
 COPY --chown=civicax:nodejs modules ./modules
 COPY --chown=civicax:nodejs prisma ./prisma
 COPY --chown=civicax:nodejs routes ./routes
-COPY --chown=civicax:nodejs seeds ./seeds
 COPY --chown=civicax:nodejs services ./services
 COPY --chown=civicax:nodejs shared ./shared
 COPY --chown=civicax:nodejs socket ./socket

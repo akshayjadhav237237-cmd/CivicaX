@@ -1,6 +1,6 @@
 /**
  * Prisma Client Configuration
- * Hardened for Zero-Downtime Cloud Deployment (Railway, Supabase, Render, Neon)
+ * Hardened for Zero-Downtime Cloud Deployment (Supabase, Render, Neon)
  */
 
 function sanitizeDatabaseUrl(rawUrl) {
@@ -37,6 +37,8 @@ function sanitizeDatabaseUrl(rawUrl) {
 const rawUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/civicax';
 const sanitizedUrl = sanitizeDatabaseUrl(rawUrl);
 process.env.DATABASE_URL = sanitizedUrl;
+// The schema's directUrl is only used by migrations; default it so a single-URL setup still works.
+if (!process.env.DIRECT_URL) process.env.DIRECT_URL = rawUrl;
 
 const { PrismaClient } = require('@prisma/client');
 

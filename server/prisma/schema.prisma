@@ -7,7 +7,9 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  // Migrations need a session connection; Supabase's pooled URL (port 6543) cannot run them.
+  directUrl = env("DIRECT_URL")
 }
 
 enum UserRole {

@@ -4,9 +4,7 @@
  */
 const express = require('express');
 const { z } = require('zod');
-const multer = require('multer');
-const path = require('path');
-const { randomUUID } = require('crypto');
+const { imageUpload, saveImages } = require('../services/fileStorage');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { roleGuard } = require('../middleware/roleGuard');
 const { sendSMS } = require('../services/notificationService');
@@ -15,11 +13,7 @@ const prisma = require('../config/prisma');
 
 const router = express.Router();
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, 'uploads/safety'),
-  filename: (_req, file, cb) => cb(null, `${randomUUID()}${path.extname(file.originalname)}`),
-});
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = imageUpload; // images only; Supabase Storage in production (services/fileStorage.js)
 
 const reportSchema = z.object({
   incidentType: z.enum(['civil_unrest', 'suspicious_activity', 'medical_emergency', 'violence', 'road_accident', 'other']),
@@ -96,7 +90,12 @@ router.post('/reports', optionalAuth, upload.array('images', 2), async (req, res
       return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
 
-    const images = req.files?.map(f => `/uploads/safety/${f.filename}`) || [];
+    let images;
+    try {
+      images = await saveImages(req.files, 'safety');
+    } catch (e) {
+      return res.status(e.status || 502).json({ success: false, error: e.message, code: 'UPLOAD_FAILED' });
+    }
     const report = await prisma.safetyReport.create({
       data: { ...parsed.data, userId: req.user?.id, images },
     });
