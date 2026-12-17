@@ -47,14 +47,14 @@ Nothing else to create: the API applies all migrations, seeds the demo accounts 
 
 ## 3. GitHub — point the frontend at the API and keep it awake
 
-In the repository: **Settings → Secrets and variables → Actions → Variables** tab → **New repository variable**:
+If the Render service is `civicax-api.onrender.com`, skip the variables: the workflows already use that address. Otherwise, in the repository: **Settings → Secrets and variables → Actions → Variables** tab → **New repository variable**:
 
 | Variable | Value |
 |---|---|
 | `VITE_API_BASE_URL` | `https://<your-service>.onrender.com/api/v1` |
 | `API_HEALTH_URL` | `https://<your-service>.onrender.com/health` |
 
-Then **Actions → Deploy client to GitHub Pages → Run workflow** to rebuild the site with the new API URL, and **Actions → Keep API awake → Run workflow** once to check the ping works.
+If you added them, run **Actions → Deploy client to GitHub Pages → Run workflow** to rebuild the site with the new API URL. Either way, run **Actions → Keep API awake → Run workflow** once to check the ping works.
 
 > GitHub stops scheduled workflows in a repository with no commits for 60 days. If that happens, re-enable **Keep API awake** under the Actions tab.
 
@@ -64,7 +64,7 @@ Open https://akshayjadhav237237-cmd.github.io/CivicaX/, sign in as `citizen@civi
 
 ## Good to know
 
-- **Cold starts.** If the keep-alive is off, the first request after 15 idle minutes waits up to a minute while Render wakes the API.
+- **Cold starts.** If the keep-alive is off, the first request after 15 idle minutes waits up to a minute while Render wakes the API. The site shows "Starting the server…" meanwhile and retries reads and sign-ins once the API answers. Other actions (SOS, reports) are not resent automatically, in case the first attempt already arrived; the person is asked to try again.
 - **Demo data.** The API seeds demo accounts and sample data on boot. Set `SEED_DEMO_DATA=false` on Render to stop that.
 - **Another domain.** If the frontend moves (e.g. Vercel or a custom domain), add its origin to `CORS_ORIGIN` on Render, comma-separated. The API rejects browser requests from any origin not on the list.
 - **Logins in strict browsers.** The frontend (`github.io`) and API (`onrender.com`) are different sites, so the refresh cookie is a third-party cookie. Browsers that block those (Safari, some private modes) sign people out when the 30-minute access token expires. A custom domain for both (e.g. `app.` and `api.` on one domain) avoids this.

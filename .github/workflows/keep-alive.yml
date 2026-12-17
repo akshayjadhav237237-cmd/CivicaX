@@ -3,7 +3,9 @@ name: Keep API awake
 # Render's free plan sleeps the API after 15 idle minutes, which also pauses the 5-minute flood
 # pipeline. A ping every 10 minutes keeps it running (one always-on service fits in Render's
 # 750 free hours a month) and keeps the Supabase database active, so it is never auto-paused.
-# Set the repository variable API_HEALTH_URL (e.g. https://civicax-api.onrender.com/health).
+# Pings https://civicax-api.onrender.com/health unless the repository variable API_HEALTH_URL
+# names another address. GitHub turns scheduled workflows off after 60 days with no commits;
+# re-enable it on the Actions tab if that happens.
 
 on:
   schedule:
@@ -19,9 +21,8 @@ jobs:
     steps:
       - name: Ping the API
         env:
-          URL: ${{ vars.API_HEALTH_URL }}
+          URL: ${{ vars.API_HEALTH_URL || 'https://civicax-api.onrender.com/health' }}
         run: |
-          if [ -z "$URL" ]; then echo "API_HEALTH_URL is not set; nothing to ping."; exit 0; fi
           # A cold start takes up to a minute; retry a few times before giving up.
           for i in 1 2 3 4; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "$URL" || true)
