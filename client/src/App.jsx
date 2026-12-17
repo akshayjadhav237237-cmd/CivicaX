@@ -1,5 +1,5 @@
 import { useEffect, Component, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuth } from './hooks/useAuth';
 import { useWebSocket } from './hooks/useWebSocket';
@@ -99,17 +99,27 @@ const AlertsPage = lazy(() => import('./pages/AlertsPage').then(module => ({ def
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(module => ({ default: module.ProfilePage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(module => ({ default: module.AdminPage })));
 
-// Auth Guard
+function ScreenLoader() {
+  return (
+    <div className="flex h-screen items-center justify-center" style={{ background: 'var(--bg-base)' }} role="status" aria-label="Loading">
+      <span className="relative flex h-10 w-10">
+        <span className="absolute inset-0 animate-ping rounded-full bg-blue-500/30" />
+        <span className="relative m-auto h-3 w-3 rounded-full bg-blue-500" />
+      </span>
+    </div>
+  );
+}
+
+// Auth Guard — remembers where the user was going so sign-in can return them there
 const PrivateRoute = () => {
-  const { isAuthenticated, isLoading } = useAuth();
-  if (isLoading) return <div className="flex h-screen items-center justify-center p-8">Loading...</div>;
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace state={{ from: location }} />;
 };
 
 // Role Guard
 const RoleRoute = ({ roles }) => {
-  const { hasRole, isLoading } = useAuth();
-  if (isLoading) return <div className="flex h-screen items-center justify-center p-8">Loading...</div>;
+  const { hasRole } = useAuth();
   return hasRole(roles) ? <Outlet /> : <Navigate to="/dashboard" replace />;
 };
 
@@ -149,7 +159,7 @@ function AppContent() {
       <OfflineBanner />
       {/* Evaluator 1-Click Crisis Simulator HUD */}
       <CrisisSimulatorModal />
-      <Suspense fallback={<div className="flex h-screen items-center justify-center bg-slate-900/5 dark:bg-slate-950/10 text-slate-500 font-medium">Loading CivicaX...</div>}>
+      <Suspense fallback={<ScreenLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -174,8 +184,6 @@ function AppContent() {
               {/* Government / Admin / Department Only */}
               <Route element={<RoleRoute roles={['government', 'admin', 'department_op']} />}>
                 <Route path="/government" element={<GovernmentPage />} />
-                <Route path="/damage-assessment" element={<DamageAssessmentPage />} />
-                <Route path="/reports" element={<DamageAssessmentPage />} />
               </Route>
 
               {/* Admin Only */}

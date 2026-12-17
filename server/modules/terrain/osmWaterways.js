@@ -195,7 +195,7 @@ async function fetchStreetsNearRiver(riverGeometry) {
   if (riverGeometry?.geometry?.coordinates?.length > 0) {
     const coords = riverGeometry.geometry.coordinates;
     const sampled = coords.filter((_, i) => i % 5 === 0);
-    aroundTarget = sampled.map((c) => `${c[1]},${c[0]}`).join(' ');
+    aroundTarget = sampled.map((c) => `${c[1]},${c[0]}`).join(','); // Overpass expects lat,lon,lat,lon,…
   }
 
   const query = `
@@ -217,9 +217,8 @@ async function fetchStreetsNearRiver(riverGeometry) {
     logger.info(`[OSM] ✅ Cached ${roads.length} street segments for flood spread`);
     return roads;
   } catch (err) {
-    logger.warn(`[OSM] Street fetch using empty fallback (${err.message})`);
-    cachedStreets = [];
-    return cachedStreets;
+    logger.warn(`[OSM] Street fetch failed, will retry next cycle (${err.message})`);
+    return [];
   }
 }
 

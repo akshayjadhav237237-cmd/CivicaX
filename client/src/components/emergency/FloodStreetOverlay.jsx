@@ -27,162 +27,7 @@ const STYLE_BY_LEVEL = {
   },
 };
 
-// Calibrated Fallback Street Corridors by Micro-Zone
-const FALLBACK_STREET_CORRIDORS = {
-  'zone-mandakini-ghat-001': [
-    {
-      streetName: 'Mandakini Riverfront Ghat Road (Primary Surge)',
-      level: 'critical',
-      color: '#DC2626',
-      waterDepthM: 1.85,
-      fillTimeMinutes: 12,
-      flowVelocity: 3.8,
-      coordinates: [
-        [79.0659, 30.7339],
-        [79.0665, 30.7345],
-        [79.0671, 30.7350],
-        [79.0677, 30.7355],
-      ],
-    },
-    {
-      streetName: 'Temple Lower Ghat Approach Steps',
-      level: 'danger',
-      color: '#EF4444',
-      waterDepthM: 1.40,
-      fillTimeMinutes: 16,
-      flowVelocity: 3.1,
-      coordinates: [
-        [79.0662, 30.7342],
-        [79.0668, 30.7348],
-        [79.0672, 30.7352],
-      ],
-    },
-  ],
-  'zone-temple-bazaar-002': [
-    {
-      streetName: 'Temple Bazaar Marg (Central Corridor)',
-      level: 'warning',
-      color: '#F97316',
-      waterDepthM: 0.75,
-      fillTimeMinutes: 25,
-      flowVelocity: 2.4,
-      coordinates: [
-        [79.0650, 30.7347],
-        [79.0656, 30.7352],
-        [79.0662, 30.7358],
-      ],
-    },
-    {
-      streetName: 'Bazaar West Alleys & Drainage Path',
-      level: 'watch',
-      color: '#FBBF24',
-      waterDepthM: 0.40,
-      fillTimeMinutes: 40,
-      flowVelocity: 1.5,
-      coordinates: [
-        [79.0649, 30.7350],
-        [79.0654, 30.7355],
-        [79.0659, 30.7360],
-      ],
-    },
-  ],
-  'zone-saraswati-bridge-003': [
-    {
-      streetName: 'Saraswati Sangam Pedestrian Bridge Deck',
-      level: 'watch',
-      color: '#FBBF24',
-      waterDepthM: 0.30,
-      fillTimeMinutes: 45,
-      flowVelocity: 1.6,
-      coordinates: [
-        [79.0670, 30.7326],
-        [79.0678, 30.7333],
-        [79.0686, 30.7340],
-      ],
-    },
-  ],
-  'zone-rambara-bridge-005': [
-    {
-      streetName: 'Rambara Gorge Main Trekking Corridor',
-      level: 'critical',
-      color: '#DC2626',
-      waterDepthM: 1.20,
-      fillTimeMinutes: 18,
-      flowVelocity: 4.1,
-      coordinates: [
-        [79.0480, 30.6962],
-        [79.0495, 30.6975],
-        [79.0510, 30.6988],
-      ],
-    },
-  ],
-  'zone-lincholi-track-006': [
-    {
-      streetName: 'Lincholi Mountain Trekking Marg',
-      level: 'warning',
-      color: '#F97316',
-      waterDepthM: 0.60,
-      fillTimeMinutes: 35,
-      flowVelocity: 2.2,
-      coordinates: [
-        [79.0545, 30.7105],
-        [79.0560, 30.7120],
-        [79.0575, 30.7135],
-      ],
-    },
-  ],
-  'zone-gaurikund-kund-007': [
-    {
-      streetName: 'Gaurikund Thermal Springs Kund Pathway',
-      level: 'warning',
-      color: '#F97316',
-      waterDepthM: 0.50,
-      fillTimeMinutes: 30,
-      flowVelocity: 2.0,
-      coordinates: [
-        [79.0265, 30.6510],
-        [79.0276, 30.6518],
-        [79.0288, 30.6526],
-      ],
-    },
-  ],
-  'zone-gaurikund-bus-008': [
-    {
-      streetName: 'Gaurikund Transit Terminal Main Loop',
-      level: 'watch',
-      color: '#FBBF24',
-      waterDepthM: 0.25,
-      fillTimeMinutes: 60,
-      flowVelocity: 1.2,
-      coordinates: [
-        [79.0245, 30.6490],
-        [79.0258, 30.6498],
-        [79.0270, 30.6506],
-      ],
-    },
-  ],
-  'zone-sonprayag-bay-009': [
-    {
-      streetName: 'Sonprayag Sangam Bridge & Shuttle Approach',
-      level: 'watch',
-      color: '#22C55E',
-      waterDepthM: 0.05,
-      fillTimeMinutes: 99,
-      flowVelocity: 0.5,
-      coordinates: [
-        [79.0305, 30.6305],
-        [79.0322, 30.6315],
-        [79.0340, 30.6328],
-      ],
-    },
-  ],
-};
-
-// Aliases for general zones
-FALLBACK_STREET_CORRIDORS['zone-kedarnath-001'] = FALLBACK_STREET_CORRIDORS['zone-mandakini-ghat-001'];
-FALLBACK_STREET_CORRIDORS['zone-rambara-002'] = FALLBACK_STREET_CORRIDORS['zone-rambara-bridge-005'];
-FALLBACK_STREET_CORRIDORS['zone-gaurikund-003'] = FALLBACK_STREET_CORRIDORS['zone-gaurikund-kund-007'];
-FALLBACK_STREET_CORRIDORS['zone-sonprayag-004'] = FALLBACK_STREET_CORRIDORS['zone-sonprayag-bay-009'];
+// Streets are drawn only from live engine output — when nothing floods, nothing is drawn.
 
 const REFETCH_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 
@@ -292,9 +137,9 @@ export default function FloodStreetOverlay({ zoneId, geojson }) {
       const streets = geojson.features.map(f => ({
         streetName: f.properties?.segmentName || f.properties?.name || 'Corridor Segment',
         level: f.properties?.riskLevel || 'warning',
-        waterDepthM: f.properties?.waterDepthM || 0.65,
-        fillTimeMinutes: f.properties?.fillTimeMinutes || 20,
-        flowVelocity: f.properties?.flowVelocity || 2.5,
+        waterDepthM: f.properties?.waterDepthM ?? 0,
+        fillTimeMinutes: f.properties?.fillTimeMinutes ?? null,
+        flowVelocity: f.properties?.flowVelocity ?? null,
         coordinates: f.geometry?.coordinates || [],
       }));
       renderStreets(streets);
@@ -302,14 +147,14 @@ export default function FloodStreetOverlay({ zoneId, geojson }) {
     }
 
     if (!zoneId) {
-      // Default to Mandakini Ghat if no zone selected
-      renderStreets(FALLBACK_STREET_CORRIDORS['zone-mandakini-ghat-001']);
+      clearLayers();
       return;
     }
 
     try {
       const response = await api.get(`/emergency/flood-prediction/${zoneId}`);
-      const latest = response?.data?.latest ?? response?.latest ?? response?.data;
+      const body = response?.data?.data ?? response?.data;
+      const latest = body?.latest ?? body;
 
       const urbanImpact = latest?.urbanImpact;
       const affectedStreets = urbanImpact?.affectedStreets;
@@ -317,14 +162,11 @@ export default function FloodStreetOverlay({ zoneId, geojson }) {
       if (Array.isArray(affectedStreets) && affectedStreets.length > 0) {
         renderStreets(affectedStreets);
       } else {
-        // Use calibrated fallback street corridors
-        const fallback = FALLBACK_STREET_CORRIDORS[zoneId] || FALLBACK_STREET_CORRIDORS['zone-mandakini-ghat-001'];
-        renderStreets(fallback);
+        clearLayers();
       }
     } catch (err) {
-      console.warn('[FloodStreetOverlay] Using fallback corridors:', err.message);
-      const fallback = FALLBACK_STREET_CORRIDORS[zoneId] || FALLBACK_STREET_CORRIDORS['zone-mandakini-ghat-001'];
-      renderStreets(fallback);
+      console.warn('[FloodStreetOverlay] Street flood data unavailable:', err.message);
+      clearLayers();
     }
   }
 

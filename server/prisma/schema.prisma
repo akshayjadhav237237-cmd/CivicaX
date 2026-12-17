@@ -12,6 +12,7 @@ datasource db {
 
 enum UserRole {
   citizen
+  responder
   department_op
   government
   admin

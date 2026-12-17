@@ -1,144 +1,83 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Lock, AlertCircle, ArrowLeft, CheckCircle } from 'lucide-react';
-import { useThemeStore } from '../stores/themeStore';
-import api from '../services/api';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { GlassCard } from '../components/ui/GlassCard';
-import { GlassInput } from '../components/ui/GlassInput';
-import { GlassButton } from '../components/ui/GlassButton';
+import { Lock, CheckCircle2, LinkIcon } from 'lucide-react';
+import api from '../services/api';
+import { AuthShell, Field, SubmitButton, FormAlert, PasswordStrength, passwordChecks } from '../components/auth/AuthShell';
 
 export function ResetPasswordPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  const [params] = useSearchParams();
+  const token = params.get('token');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
   const navigate = useNavigate();
-  const { isDark } = useThemeStore();
 
-  const handleSubmit = async (e) => {
+  if (!token) {
+    return (
+      <AuthShell title="This link is incomplete" back={{ to: '/login', label: 'Sign in' }}>
+        <div className="mb-6 grid h-14 w-14 place-items-center rounded-2xl border border-amber-500/30 bg-amber-500/10"><LinkIcon className="h-6 w-6 text-amber-400" /></div>
+        <p className="text-[15px] leading-relaxed text-slate-400">The reset link is missing its token. Open the link from your email again, or request a new one.</p>
+        <Link to="/forgot-password" className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-xl bg-white text-[15px] font-medium text-[#04060c] hover:bg-azure-300">Request a new link</Link>
+      </AuthShell>
+    );
+  }
+
+  if (done) {
+    return (
+      <AuthShell title="Password updated" back={{ to: '/login', label: 'Sign in' }}>
+        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mb-6 grid h-14 w-14 place-items-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10">
+          <CheckCircle2 className="h-6 w-6 text-emerald-400" />
+        </motion.div>
+        <p className="text-[15px] leading-relaxed text-slate-400">You can now sign in with your new password.</p>
+        <button type="button" onClick={() => navigate('/login')} className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-xl bg-white text-[15px] font-medium text-[#04060c] hover:bg-azure-300">Continue to sign in</button>
+      </AuthShell>
+    );
+  }
+
+  const submit = async (e) => {
     e.preventDefault();
-    setError('');
-    if (!token) {
-      setError('Invalid reset link. Reset token is missing.');
-      return;
-    }
-    if (!password || !confirmPassword) {
-      setError('Please fill in all fields');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-    setIsSubmitting(true);
+    setFormError('');
+    const next = {};
+    const failed = passwordChecks(password).filter((c) => !c.ok);
+    if (failed.length) next.password = `Password needs ${failed.map((c) => c.label).join(', ')}`;
+    if (confirm !== password) next.confirm = 'Passwords don’t match';
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    setSubmitting(true);
     try {
-      const response = await api.post('/auth/reset-password', { token, password });
-      const data = response.data?.data || response.data;
-      setIsSuccess(true);
-      toast.success('Password reset successfully!');
+      await api.post('/auth/reset-password', { token, password });
+      toast.success('Password updated');
+      setDone(true);
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'An unexpected error occurred. Please try again.');
+      const data = err.response?.data;
+      if (data?.field === 'password') setErrors({ password: data.error });
+      else if (data?.code === 'INVALID_TOKEN') setFormError(<>This reset link is invalid or has expired. <Link to="/forgot-password" className="underline">Request a new one</Link>.</>);
+      else setFormError(data?.error || 'Cannot reach the CivicaX server. Check your connection and try again.');
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative" style={{ background: 'var(--bg-base)' }}>
-      {/* Background blobs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-400/20 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-blue-300/20 blur-[100px]" />
-      </div>
-
-      <div className="w-full max-w-md z-10">
-        {/* Back to login */}
-        <button
-          onClick={() => navigate('/login')}
-          className="flex items-center gap-2 font-medium mb-6 transition-colors hover:opacity-80"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <ArrowLeft size={16} /> Back to Login
-        </button>
-
-        <GlassCard padding="p-8 sm:p-10">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-2xl shadow-xl shadow-blue-500/40 mx-auto mb-4">
-              C
-            </div>
-            <h1 className="text-2xl font-bold mb-1" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>
-              Reset Password
-            </h1>
-            <p style={{ color: 'var(--text-secondary)' }}>Choose a new password</p>
-          </div>
-
-          {isSuccess ? (
-            <div className="flex flex-col gap-6 text-center animate-fadeIn">
-              <div className="flex flex-col items-center justify-center text-green-500 gap-2">
-                <CheckCircle size={48} className="animate-bounce" />
-                <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Success!</h2>
-              </div>
-              <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
-                Your password has been successfully updated. You can now log in using your new credentials.
-              </p>
-              <GlassButton onClick={() => navigate('/login')} className="w-full mt-4">
-                Sign In
-              </GlassButton>
-            </div>
-          ) : (
-            <>
-              {error && (
-                <div
-                  className="mb-6 p-4 rounded-xl flex items-start gap-3"
-                  style={{
-                    background: isDark ? 'rgba(239,68,68,0.12)' : '#FEF2F2',
-                    border: `1px solid ${isDark ? 'rgba(239,68,68,0.35)' : '#FECACA'}`,
-                    color: isDark ? '#FCA5A5' : '#991B1B',
-                  }}
-                >
-                  <AlertCircle size={20} className="shrink-0 mt-0.5" />
-                  <p className="text-sm font-medium">{error}</p>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                <GlassInput
-                  label="New Password"
-                  type="password"
-                  placeholder="••••••••"
-                  icon={Lock}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  disabled={isSubmitting}
-                />
-                <GlassInput
-                  label="Confirm New Password"
-                  type="password"
-                  placeholder="••••••••"
-                  icon={Lock}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  disabled={isSubmitting}
-                />
-                <GlassButton type="submit" disabled={isSubmitting} className="w-full mt-2">
-                  {isSubmitting ? 'Resetting Password...' : 'Reset Password'}
-                </GlassButton>
-              </form>
-            </>
-          )}
-        </GlassCard>
-      </div>
-    </div>
+    <AuthShell title="Choose a new password" subtitle="Use at least 8 characters with a letter and a number." back={{ to: '/login', label: 'Sign in' }}>
+      <FormAlert>{formError}</FormAlert>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <div>
+          <Field label="New password" icon={Lock} type="password" autoComplete="new-password" autoFocus value={password}
+            onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: undefined })); }} error={errors.password} disabled={submitting} />
+          <PasswordStrength password={password} />
+        </div>
+        <Field label="Confirm password" icon={Lock} type="password" autoComplete="new-password" value={confirm}
+          onChange={(e) => { setConfirm(e.target.value); setErrors((x) => ({ ...x, confirm: undefined })); }} error={errors.confirm} disabled={submitting} />
+        <div className="pt-2"><SubmitButton loading={submitting} loadingText="Saving…">Update password</SubmitButton></div>
+      </form>
+    </AuthShell>
   );
 }
+
+export default ResetPasswordPage;

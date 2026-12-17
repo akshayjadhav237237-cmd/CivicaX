@@ -17,6 +17,10 @@ const logger = require('../../config/logger');
 // Alert source tag added to all machine-generated alerts
 const PIPELINE_ALERT_SOURCE = 'SATELLITE_PIPELINE';
 
+// Last level an alert was issued for — new alerts are only raised when the level changes,
+// so a sustained ORANGE/RED does not re-broadcast a fresh alert every 10-minute cycle.
+let _lastAlertedLevel = null;
+
 // Government user ID to credit auto-created alerts to.
 // Falls back to first available government/admin user.
 let _systemUserId = null;
@@ -113,15 +117,27 @@ async function processRiskResult(riskResult, io) {
           zoneId,
           riskScore: score,
           riskLevel: level,
-          rainfallMmHr: factors.rain.value,
-          forecast24hMm: factors.forecast.value,
-          soilMoistureM3: factors.soil.value,
+          rainfallMmHr: factors.rain.value ?? 0,
+          forecast24hMm: factors.forecast.value ?? 0,
+          soilMoistureM3: factors.soil.value ?? 0,
           valleySlope: factors.terrain.value,
           soilSource: factors.soil.source,
           terrainSource: factors.terrain.source,
           rainSource: factors.rain.source,
           overflowDetected,
-          factorsJson: factors,
+          factorsJson: {
+            ...factors,
+            engine: {
+              version: riskResult.engineVersion,
+              driver: riskResult.driver,
+              confidence: riskResult.confidence,
+              compositeScore: riskResult.compositeScore,
+              hydraulicScore: riskResult.hydraulicScore,
+              runoff: riskResult.runoff,
+              zones: riskResult.zones,
+              populationAtRisk: riskResult.populationAtRisk,
+            },
+          },
           recommendation,
           snapshotAt: new Date(computedAt),
         },
@@ -141,7 +157,7 @@ async function processRiskResult(riskResult, io) {
     } catch (_) {}
 
     // ── 3. Create/update EmergencyAlert for orange & red ───────────────────
-    if (level === 'orange' || level === 'red') {
+    if ((level === 'orange' || level === 'red') && level !== _lastAlertedLevel) {
       try {
         const systemUserId = await getSystemUserId();
         await deactivatePreviousAlerts(zoneId);
@@ -162,9 +178,26 @@ async function processRiskResult(riskResult, io) {
         });
 
         logger.info(`[AlertGenerator] 🚨 EmergencyAlert created: ${alert.title}`);
+        _lastAlertedLevel = level;
         if (io) io.emit('alert:new', alert);
-      } catch (_) {}
+      } catch (_) {
+        // DB offline: still broadcast an in-memory alert once per level change
+        _lastAlertedLevel = level;
+        if (io) {
+          io.emit('alert:new', {
+            id: `pipeline-${Date.now()}`,
+            level,
+            title: level === 'red' ? 'CRITICAL FLOOD RISK — Mandakini Basin' : 'Elevated Flood Alert — Mandakini Basin',
+            description: recommendation,
+            evacuationOrder: level === 'red',
+            isActive: true,
+            createdAt: new Date().toISOString(),
+            zone: { id: zoneId, name: 'Mandakini River Basin — Kedarnath' },
+          });
+        }
+      }
     } else if (level === 'green' || level === 'yellow') {
+      _lastAlertedLevel = null;
       await deactivatePreviousAlerts(zoneId);
     }
   } catch (err) {
@@ -182,6 +215,17 @@ async function processRiskResult(riskResult, io) {
       segmentCount: floodZoneRisks.length,
       computedAt,
       snapshotId,
+      engineVersion: riskResult.engineVersion,
+      driver: riskResult.driver,
+      confidence: riskResult.confidence,
+      status: riskResult.status,
+      warnings: riskResult.warnings,
+      compositeScore: riskResult.compositeScore,
+      hydraulicScore: riskResult.hydraulicScore,
+      runoff: riskResult.runoff,
+      zones: riskResult.zones,
+      populationAtRisk: riskResult.populationAtRisk,
+      outlook: riskResult.outlook,
     });
 
     io.emit('satellite:rainfall-update', {

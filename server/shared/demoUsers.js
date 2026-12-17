@@ -1,68 +1,80 @@
 /**
- * Hardcoded demo credentials and users for instant offline / mock authentication.
- * Bypasses database queries for all demo accounts.
+ * Demo accounts — one per portal role, usable with or without a database.
+ *
+ * They still require the shared demo password (DEMO_PASSWORD, default "demo1234").
+ * Set DEMO_ACCOUNTS=false in production to disable them entirely.
  */
+const crypto = require('crypto');
+
 const DEMO_USERS = [
   {
     id: 'demo-citizen-id-001',
-    name: 'Priya Citizen',
+    name: 'Priya Rawat',
     email: 'citizen@civicax.demo',
     role: 'citizen',
-    city: 'Lonavla',
+    city: 'Kedarnath',
     phone: '+919876543210',
     smsAlertsEnabled: true,
-    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'demo-responder-id-005',
+    name: 'Inspector Negi (SDRF)',
+    email: 'responder@civicax.demo',
+    role: 'responder',
+    city: 'Gaurikund',
+    phone: '+919876543214',
+    smsAlertsEnabled: true,
   },
   {
     id: 'demo-dept-id-002',
-    name: 'Ramesh Dept',
+    name: 'Ramesh Bisht (PWD)',
     email: 'dept@civicax.demo',
     role: 'department_op',
-    city: 'Lonavla',
+    city: 'Rudraprayag',
     phone: '+919876543211',
     smsAlertsEnabled: true,
-    createdAt: new Date().toISOString()
   },
   {
     id: 'demo-gov-id-003',
     name: 'Collector Singh',
     email: 'gov@civicax.demo',
     role: 'government',
-    city: 'Pune',
+    city: 'Rudraprayag',
     phone: '+919876543212',
     smsAlertsEnabled: true,
-    createdAt: new Date().toISOString()
   },
   {
     id: 'demo-admin-id-004',
     name: 'Admin CivicaX',
     email: 'admin@civicax.demo',
     role: 'admin',
-    city: 'Lonavla',
+    city: 'Dehradun',
     phone: '+919876543213',
     smsAlertsEnabled: true,
-    createdAt: new Date().toISOString()
-  }
-];
+  },
+].map((u) => ({ ...u, isDemo: true, createdAt: '2026-01-01T00:00:00.000Z' }));
 
-const DEMO_USERS_BY_EMAIL = DEMO_USERS.reduce((acc, user) => {
-  acc[user.email.toLowerCase()] = user;
-  return acc;
-}, {});
+const DEMO_USERS_BY_EMAIL = Object.fromEntries(DEMO_USERS.map((u) => [u.email, u]));
+const DEMO_USERS_BY_ID = Object.fromEntries(DEMO_USERS.map((u) => [u.id, u]));
 
-const DEMO_USERS_BY_ID = DEMO_USERS.reduce((acc, user) => {
-  acc[user.id] = user;
-  return acc;
-}, {});
+const demoAccountsEnabled = () => String(process.env.DEMO_ACCOUNTS ?? 'true').toLowerCase() !== 'false';
+const demoPassword = () => process.env.DEMO_PASSWORD || 'demo1234';
 
 function getDemoUserByEmail(email) {
-  if (!email) return null;
-  return DEMO_USERS_BY_EMAIL[email.toLowerCase().trim()] || null;
+  if (!email || !demoAccountsEnabled()) return null;
+  return DEMO_USERS_BY_EMAIL[String(email).toLowerCase().trim()] || null;
 }
 
 function getDemoUserById(id) {
-  if (!id) return null;
+  if (!id || !demoAccountsEnabled()) return null;
   return DEMO_USERS_BY_ID[id] || null;
+}
+
+/** Constant-time comparison against the demo password. */
+function checkDemoPassword(password) {
+  const a = crypto.createHash('sha256').update(String(password ?? '')).digest();
+  const b = crypto.createHash('sha256').update(demoPassword()).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
 module.exports = {
@@ -71,4 +83,6 @@ module.exports = {
   DEMO_USERS_BY_ID,
   getDemoUserByEmail,
   getDemoUserById,
+  checkDemoPassword,
+  demoAccountsEnabled,
 };

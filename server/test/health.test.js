@@ -111,17 +111,22 @@ describe('CivicaX Cloud Backend Health & Resilience', () => {
       const res = await fetch(`${baseUrl}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: 'citizen@civicax.org',
-          password: 'password123',
-        }),
+        body: JSON.stringify({ email: 'citizen@civicax.demo', password: 'demo1234' }),
       });
-
       assert.strictEqual(res.status, 200);
       const body = await res.json();
       assert.strictEqual(body.success, true);
       assert.ok(body.data.accessToken, 'Access token should be issued');
       assert.strictEqual(body.data.user.role, 'citizen');
+    });
+
+    it('POST /api/v1/auth/login rejects unknown accounts while the DB is offline', async () => {
+      const res = await fetch(`${baseUrl}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'citizen@civicax.org', password: 'password123' }),
+      });
+      assert.notStrictEqual(res.status, 200);
     });
 
     it('GET /api/v1/stats/public returns public statistics fallback', async () => {

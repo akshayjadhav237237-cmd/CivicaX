@@ -11,33 +11,8 @@ export const STORAGE_KEYS = {
   LAST_SYNC: `${STORAGE_PREFIX}last_sync`,
 };
 
-// Calibrated Himalayan baseline alerts (shown if zero network and cache was empty)
-export const BASELINE_OFFLINE_ALERTS = [
-  {
-    id: 'offline-alert-kedarnath-001',
-    title: 'Flash Flood Hazard Alert: Mandakini Basin',
-    message: 'Upper catchment cloudburst surge detected. High-ground evacuation corridors active towards Kedarnath Helipad Plateau (3,583m).',
-    level: 'orange',
-    zoneId: 'zone-kedarnath-001',
-    zoneName: 'Kedarnath Basin (Core)',
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    source: 'Satellite Telemetry Offline Cache',
-  },
-  {
-    id: 'offline-alert-chamoli-002',
-    title: 'Landslide Warning: Badrinath National Highway Axis',
-    message: 'Active debris flow risk identified between Joshimath and Pandukeshwar. Travel restricted; remain in designated civil shelters.',
-    level: 'yellow',
-    zoneId: 'zone-chamoli-002',
-    zoneName: 'Chamoli / Joshimath Axis',
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    source: 'Civil Safety Offline Telemetry',
-  },
-];
+// Never invent alerts: with no network and no cache the app shows "no alerts known" rather than fabricated ones.
+export const BASELINE_OFFLINE_ALERTS = [];
 
 // Offline emergency contacts (NDRF, SDRF, State Emergency, Police)
 export const EMERGENCY_CONTACTS = [
@@ -114,7 +89,7 @@ export const OFFLINE_SURVIVAL_INSTRUCTIONS = [
  */
 export function saveOfflineAlerts(alerts) {
   try {
-    if (Array.isArray(alerts) && alerts.length > 0) {
+    if (Array.isArray(alerts)) {
       localStorage.setItem(STORAGE_KEYS.ALERTS, JSON.stringify(alerts));
       localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString());
     }
@@ -131,9 +106,7 @@ export function getOfflineAlerts() {
     const raw = localStorage.getItem(STORAGE_KEYS.ALERTS);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (err) {
     console.warn('[OfflineSync] Failed to parse alerts from localStorage:', err);

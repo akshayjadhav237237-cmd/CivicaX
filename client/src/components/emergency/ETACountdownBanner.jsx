@@ -81,7 +81,7 @@ export default function ETACountdownBanner({ prediction }) {
       try {
         new Audio(
           'data:audio/mpeg;base64,/+MYxAAAAANIAAAAAExBTUUzLjk4LjIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
-        ).play();
+        ).play()?.catch?.(() => { /* autoplay blocked until the user interacts */ });
       } catch (_) {
         // Audio play blocked by browser autoplay policy — silent fallback
       }

@@ -16,7 +16,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from '../i18n';
 import { RefreshCw, CloudRain, Droplets, Mountain, Clock, Satellite } from 'lucide-react';
 import { FloodRiskGauge } from './FloodRiskGauge';
-import api from '../services/api';
+import { useRiskStore } from '../stores/riskStore';
 
 const POLL_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -35,56 +35,11 @@ const sourceLabels = {
   open_elevation:    'SRTM/OE',
   opentopo:          'OpenTopo',
   hardcoded_fallback:'Valley DEM',
-  unavailable:       'N/A',
+  unavailable:       'No data',
+  missing:           'No data',
+  open_meteo_model:  'Open-Meteo model',
 };
 
-const DEFAULT_MANDAKINI_RISK = {
-  score: 78.4,
-  level: 'red',
-  overflowDetected: true,
-  factors: {
-    rain: {
-      label: 'Current Rainfall',
-      value: 44.2,
-      unit: 'mm/hr',
-      weight: 0.35,
-      contribution: 30.94,
-      source: 'GPM_IMERG',
-    },
-    forecast: {
-      label: '24h Forecast',
-      value: 148,
-      unit: 'mm',
-      weight: 0.30,
-      contribution: 29.60,
-      source: 'open_meteo',
-    },
-    soil: {
-      label: 'Soil Saturation',
-      value: 0.380,
-      unit: 'm³/m³',
-      saturationPct: 82.5,
-      weight: 0.25,
-      contribution: 21.11,
-      source: 'SMAP',
-    },
-    terrain: {
-      label: 'Valley Slope',
-      value: 0.0820,
-      unit: 'm/m',
-      weight: 0.10,
-      contribution: 5.47,
-      source: 'open_elevation',
-    },
-  },
-  recommendation: '⛔ CRITICAL: Mandakini river overflow imminent. Rainfall 44.2 mm/hr from NASA GPM. Soil at 82.5% saturation from NASA SMAP. Valley slope 0.082 m/m. Immediate evacuation of riverbank areas required.',
-  sources: {
-    rain: 'GPM_IMERG',
-    soil: 'SMAP',
-    terrain: 'open_elevation',
-  },
-  computedAt: new Date().toISOString(),
-};
 
 function FactorBar({ label, contribution, weight, value, unit, source }) {
   const pct = Math.min(100, Math.max(0, contribution));
@@ -93,7 +48,7 @@ function FactorBar({ label, contribution, weight, value, unit, source }) {
   return (
     <div style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: "'Outfit', sans-serif" }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: 'var(--font-heading)' }}>
           {label}
         </span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -146,7 +101,7 @@ function StatCard({ icon: Icon, label, value, unit, color = '#3b82f6', sub }) {
         </span>
       </div>
       <div style={{ paddingLeft: 34 }}>
-        <span style={{ fontSize: 18, fontWeight: 800, color: color, fontFamily: "'Outfit', sans-serif" }}>
+        <span style={{ fontSize: 18, fontWeight: 800, color: color, fontFamily: 'var(--font-heading)' }}>
           {value ?? '--'}
         </span>
         {unit && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>{unit}</span>}
@@ -156,76 +111,44 @@ function StatCard({ icon: Icon, label, value, unit, color = '#3b82f6', sub }) {
   );
 }
 
+// eslint-disable-next-line no-unused-vars
 export function FloodRiskPanel({ socket }) {
   const { t } = useTranslation();
-  const [riskData, setRiskData] = useState(DEFAULT_MANDAKINI_RISK);
-  const [isLoading, setIsLoading] = useState(false);
+  // Shared live picture (REST + `flood:risk-update` socket) — no invented fallback numbers
+  const { risk, status, fetchRisk } = useRiskStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(new Date());
 
-  const fetchRiskData = useCallback(async (silent = false) => {
-    if (!silent) setIsRefreshing(true);
-    try {
-      const response = await api.get('/emergency/flood-risk');
-      const data = response?.data?.data || response?.data || response;
-      if (data && (data.score != null || data.riskScore != null)) {
-        const hasFactors = data.factors && Object.keys(data.factors).length > 0;
-        setRiskData({
-          ...DEFAULT_MANDAKINI_RISK,
-          ...data,
-          score: data.score ?? data.riskScore ?? DEFAULT_MANDAKINI_RISK.score,
-          level: data.level ?? data.alertLevel ?? DEFAULT_MANDAKINI_RISK.level,
-          overflowDetected: data.overflowDetected ?? true,
-          factors: hasFactors ? data.factors : DEFAULT_MANDAKINI_RISK.factors,
-          recommendation: data.recommendation || DEFAULT_MANDAKINI_RISK.recommendation,
-        });
-      } else {
-        setRiskData(DEFAULT_MANDAKINI_RISK);
-      }
-      setLastUpdated(new Date());
-    } catch (err) {
-      console.warn('[FloodRiskPanel] Fetch error, using Mandakini Basin live fallback:', err);
-      setRiskData(DEFAULT_MANDAKINI_RISK);
-      setLastUpdated(new Date());
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, []);
+  const fetchRiskData = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchRisk({ force: true });
+    setIsRefreshing(false);
+  }, [fetchRisk]);
 
-  // Initial load
-  useEffect(() => {
-    fetchRiskData(true);
-  }, [fetchRiskData]);
+  useEffect(() => { fetchRisk(); }, [fetchRisk]);
 
-  // Polling every 5 minutes
-  useEffect(() => {
-    const timer = setInterval(() => fetchRiskData(true), POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [fetchRiskData]);
+  const isLoading = !risk && status !== 'error';
+  if (!risk && status === 'error') {
+    return (
+      <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+        <p style={{ margin: '0 0 8px' }}>Live basin data is unreachable right now.</p>
+        <button type="button" onClick={fetchRiskData} style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Retry</button>
+      </div>
+    );
+  }
 
-  // WebSocket live updates
-  useEffect(() => {
-    if (!socket) return;
-    const handler = (payload) => {
-      setRiskData((prev) => ({ ...(prev || DEFAULT_MANDAKINI_RISK), ...payload }));
-      setLastUpdated(new Date());
-    };
-    socket.on('flood:risk-update', handler);
-    return () => socket.off('flood:risk-update', handler);
-  }, [socket]);
+  const effectiveData = risk || {};
+  const lastUpdated = effectiveData.computedAt ? new Date(effectiveData.computedAt) : new Date();
+  const score   = effectiveData.score ?? 0;
+  const level   = effectiveData.level ?? 'green';
+  const factors = effectiveData.factors || {};
+  const colors  = levelColors[level] || levelColors.green;
 
-  const effectiveData = (riskData && (riskData.score != null || riskData.factors)) ? riskData : DEFAULT_MANDAKINI_RISK;
-  const score   = effectiveData.score ?? DEFAULT_MANDAKINI_RISK.score;
-  const level   = effectiveData.level ?? DEFAULT_MANDAKINI_RISK.level;
-  const factors = (effectiveData.factors && Object.keys(effectiveData.factors).length > 0) ? effectiveData.factors : DEFAULT_MANDAKINI_RISK.factors;
-  const colors  = levelColors[level] || levelColors.red;
-
-  const rainfallMmHr    = factors.rain?.value ?? 44.2;
-  const forecast24h     = factors.forecast?.value ?? 148;
-  const soilPct         = factors.soil?.saturationPct ?? 82.5;
-  const soilSource      = factors.soil?.source ?? 'SMAP';
-  const overflowDetected = effectiveData.overflowDetected ?? true;
+  const q = effectiveData.quality || {};
+  const rainfallMmHr    = q.rain === 'missing' ? null : factors.rain?.value ?? null;
+  const forecast24h     = q.forecast === 'missing' ? null : factors.forecast?.value ?? null;
+  const soilPct         = q.soil === 'missing' ? null : factors.soil?.saturationPct ?? null;
+  const soilSource      = factors.soil?.source ?? 'missing';
+  const overflowDetected = !!effectiveData.overflowDetected;
 
   if (isLoading) {
     return (
@@ -308,7 +231,7 @@ export function FloodRiskPanel({ socket }) {
           value={rainfallMmHr?.toFixed(1)}
           unit="mm/hr"
           color="#3b82f6"
-          sub={sourceLabels[factors.rain?.source] || 'NASA GPM'}
+          sub={rainfallMmHr == null ? 'No data' : sourceLabels[factors.rain?.source] || 'NASA GPM'}
         />
         <StatCard
           icon={CloudRain}
@@ -316,7 +239,7 @@ export function FloodRiskPanel({ socket }) {
           value={forecast24h?.toFixed(0)}
           unit="mm"
           color="#8b5cf6"
-          sub="Open-Meteo"
+          sub={forecast24h == null ? 'No data' : 'Open-Meteo'}
         />
         <StatCard
           icon={Droplets}
@@ -324,7 +247,7 @@ export function FloodRiskPanel({ socket }) {
           value={soilPct}
           unit="%"
           color={soilPct > 85 ? '#ef4444' : soilPct > 65 ? '#f97316' : '#22c55e'}
-          sub={sourceLabels[soilSource] || 'NASA SMAP'}
+          sub={soilPct == null ? 'No data' : sourceLabels[soilSource] || soilSource}
         />
       </div>
 

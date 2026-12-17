@@ -1,22 +1,24 @@
 {
   "nav": {
     "dashboard": "Dashboard",
-    "emergency": "Emergency Responder",
-    "civic": "Civic Manager",
+    "emergency": "Flood map",
+    "civic": "Civic issues",
     "safety": "Safety Watch",
-    "government": "Command Center",
-    "admin": "Admin Panel",
-    "alerts": "Alert History",
-    "profile": "User Profile",
+    "government": "Command center",
+    "admin": "Admin",
+    "alerts": "Alerts",
+    "profile": "Profile & settings",
     "grievances": "My Grievances",
-    "damage_assessment": "Damage Assessment",
+    "damage_assessment": "Damage reports",
     "live_monitor": "Live Monitor",
     "pipeline": "Pipeline",
     "telemetry": "Telemetry",
     "roles": "Roles",
     "login": "Login",
     "register": "Register",
-    "logout": "Log Out"
+    "logout": "Log Out",
+    "evacuation": "Evacuation routes",
+    "satellite": "Satellite imagery"
   },
   "topbar": {
     "search_placeholder": "Search ID, Zone, or Incident...",

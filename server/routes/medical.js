@@ -63,7 +63,7 @@ router.post('/hospitals', govGuard, async (req, res) => {
   try {
     const parsed = hospitalSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const hospital = await prisma.hospitalCapacity.create({
@@ -96,7 +96,7 @@ router.put('/hospitals/:id', govGuard, async (req, res) => {
   try {
     const parsed = hospitalSchema.partial().safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const hospital = await prisma.hospitalCapacity.update({
@@ -134,7 +134,7 @@ router.put('/blood-bank/:hospitalId', govGuard, async (req, res) => {
   try {
     const parsed = bloodSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     }
 
     const status = await prisma.bloodBankStatus.upsert({

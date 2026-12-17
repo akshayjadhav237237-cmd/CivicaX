@@ -4,71 +4,67 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { MobileTabBar } from './MobileTabBar';
+import { useRiskStore } from '../../stores/riskStore';
 
 export function AppLayout() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  const fetchRisk = useRiskStore((s) => s.fetchRisk);
 
-  // Close mobile menu on route change
+  // Close the mobile drawer on navigation (state adjusted during render, as React recommends)
+  const [path, setPath] = useState(location.pathname);
+  if (path !== location.pathname) {
+    setPath(location.pathname);
+    setMenuOpen(false);
+  }
+
+  // Live basin risk for the whole shell; the socket keeps it fresh in between
   useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location.pathname]);
+    fetchRisk({ force: true });
+    const i = setInterval(() => fetchRisk(), 120000);
+    return () => clearInterval(i);
+  }, [fetchRisk]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg-base)' }}>
-      {/* Sidebar - Desktop */}
+    <div className="flex h-[100dvh] overflow-hidden" style={{ background: 'var(--bg-base)' }}>
       <Sidebar />
 
-      {/* Mobile Drawer Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
+      <div className="relative flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden md:ml-[var(--sidebar-width)]">
+        <TopBar onMenuClick={() => setMenuOpen(true)} />
+        <main id="main" className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-28 sm:p-6 md:pb-8 lg:p-8">
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm"
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col md:ml-[260px] relative w-full h-full overflow-hidden">
-        <TopBar onMenuClick={() => setIsMobileMenuOpen(true)} />
-
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 pb-24 md:pb-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              className="h-full flex flex-col"
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+            key={location.pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto flex h-full w-full max-w-[1480px] flex-col"
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
 
-      {/* Sidebar - Mobile (slides from left) */}
       <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="md:hidden fixed top-0 left-0 bottom-0 z-50 w-64 shadow-2xl"
-          >
-            <Sidebar mobile={true} />
-          </motion.div>
+        {menuOpen && (
+          <>
+            <motion.div key="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenuOpen(false)}
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden" />
+            <motion.div key="drawer" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+              className="fixed bottom-0 left-0 top-0 z-50 w-[min(86vw,300px)] shadow-2xl md:hidden">
+              <Sidebar mobile onNavigate={() => setMenuOpen(false)} />
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
 
-      {/* Mobile Bottom Tab Bar */}
-      <MobileTabBar />
+      <MobileTabBar onMore={() => setMenuOpen(true)} />
     </div>
   );
 }

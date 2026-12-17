@@ -91,7 +91,7 @@ router.post('/reports', authenticate, upload.array('images', 3), async (req, res
     };
     const parsed = reportSchema.safeParse(body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+      return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
 
     const images = req.files?.map(f => `/uploads/civic/${f.filename}`) || [];
@@ -173,7 +173,7 @@ router.put('/reports/:id', authenticate, roleGuard('department_op', 'government'
       note: z.string().optional(),
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.errors[0].message, code: 'VALIDATION_ERROR' });
+    if (!parsed.success) return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
 
     const { note, ...updateData } = parsed.data;
     if (updateData.status === 'resolved') updateData.resolvedAt = new Date();

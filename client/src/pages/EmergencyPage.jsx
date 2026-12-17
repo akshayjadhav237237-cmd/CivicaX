@@ -1,4 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
+import { WS_URL } from '../hooks/useWebSocket';
+import { useRiskStore, riskMeta } from '../stores/riskStore';
 import { MapContainer, TileLayer, GeoJSON, Popup, Marker, CircleMarker, useMap, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import { ShieldAlert, AlertTriangle, RefreshCw, ArrowRight, Satellite, Navigation } from 'lucide-react';
@@ -60,57 +62,17 @@ function MapFitBounds({ positions }) {
   return null;
 }
 
-// Quick street-level selector buttons / pills
-const STREET_SELECTOR_PILLS = [
-  {
-    id: 'zone-mandakini-ghat-001',
-    label: '📍 Temple Ghat Road',
-    badge: 'Red: 1.85m',
-    level: 'red',
-    coords: [30.7347, 79.0668],
-    zoom: 17,
-  },
-  {
-    id: 'zone-temple-bazaar-002',
-    label: '📍 Bazaar Marg',
-    badge: 'Orange: 0.75m',
-    level: 'orange',
-    coords: [30.7354, 79.0656],
-    zoom: 17,
-  },
-  {
-    id: 'zone-saraswati-bridge-003',
-    label: '📍 Saraswati Bridge',
-    badge: 'Yellow: 0.30m',
-    level: 'yellow',
-    coords: [30.7333, 79.0678],
-    zoom: 17,
-  },
-  {
-    id: 'zone-rambara-bridge-005',
-    label: '📍 Rambara Bridge',
-    badge: 'Red: 1.20m',
-    level: 'red',
-    coords: [30.6975, 79.0495],
-    zoom: 17,
-  },
-  {
-    id: 'zone-gaurikund-kund-007',
-    label: '📍 Gaurikund Kund',
-    badge: 'Orange: 0.50m',
-    level: 'orange',
-    coords: [30.6518, 79.0276],
-    zoom: 17,
-  },
-  {
-    id: 'zone-upper-helipad-004',
-    label: '📍 Helipad Safe Haven',
-    badge: 'Green: Safe',
-    level: 'green',
-    coords: [30.7377, 79.0643],
-    zoom: 17,
-  },
-];
+// Quick zone selector pills — built from the live engine zones (A–E), never from fixed numbers
+function zonePills(risk) {
+  return (risk?.zones || []).map((z) => ({
+    id: z.legacyIds?.[0] || z.id,
+    label: `Zone ${z.code} · ${z.name.replace(/^Mandakini /, '').split(' ').slice(0, 2).join(' ')}`,
+    badge: z.depthAtZoneM > 0 ? `${z.depthAtZoneM.toFixed(2)} m` : `${Math.round((z.loadRatio || 0) * 100)}% cap.`,
+    level: z.level,
+    coords: [z.lat, z.lng],
+    zoom: 16,
+  }));
+}
 
 // Component to handle dynamic map centering at street level
 function MapUpdater({ center, zoom = 16.5 }) {
@@ -128,6 +90,8 @@ export function EmergencyPage() {
   const [searchParams] = useSearchParams();
   const { location, isLoading: isLocLoading } = useGeolocation();
   const { zones, activeAlerts, fetchZones, fetchActiveAlerts, isLoadingZones } = useAlertStore();
+  const liveRisk = useRiskStore((st) => st.risk);
+  const streetPills = zonePills(liveRisk);
   
   const [safeZones, setSafeZones] = useState([]);
   const [floodZones, setFloodZones] = useState(null);    // GeoJSON FeatureCollection for street-level flood layer
@@ -295,8 +259,7 @@ export function EmergencyPage() {
     // Get socket instance for FloodRiskPanel WebSocket updates
     let cleanup;
     try {
-      const API_BASE = (import.meta.env.VITE_WS_URL || 'https://civicax-production.up.railway.app').trim();
-      const s = io(API_BASE, { transports: ['websocket', 'polling'] });
+      const s = io(WS_URL, { transports: ['websocket', 'polling'], withCredentials: true });
       setSocket(s);
       // Keep flood zones fresh on live zone updates
       s.on('zone:flood-level', async () => {
@@ -477,11 +440,11 @@ export function EmergencyPage() {
             <EvacuationRouter
               initialOrigin={
                 evacOrigin ||
-                (selectedZoneId && STREET_SELECTOR_PILLS.find((p) => p.id === selectedZoneId)
+                (selectedZoneId && streetPills.find((p) => p.id === selectedZoneId)
                   ? {
-                      lat: STREET_SELECTOR_PILLS.find((p) => p.id === selectedZoneId).coords[0],
-                      lng: STREET_SELECTOR_PILLS.find((p) => p.id === selectedZoneId).coords[1],
-                      name: STREET_SELECTOR_PILLS.find((p) => p.id === selectedZoneId).label,
+                      lat: streetPills.find((p) => p.id === selectedZoneId).coords[0],
+                      lng: streetPills.find((p) => p.id === selectedZoneId).coords[1],
+                      name: streetPills.find((p) => p.id === selectedZoneId).label,
                     }
                   : location
                   ? { lat: location.lat, lng: location.lng, name: 'My Current Location' }
@@ -496,13 +459,13 @@ export function EmergencyPage() {
         {/* Quick Street-Level Micro-Zone Selector Toolbar — Top Left Floating Bar */}
         <div className="absolute top-3 left-3 z-[1000] flex items-center gap-1.5 flex-wrap max-w-[calc(100%-120px)] bg-slate-900/85 dark:bg-slate-950/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/15 shadow-xl">
           <div className="flex items-center gap-1.5 pr-1 border-r border-slate-700/60">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            <span className="w-2 h-2 rounded-full" style={{ background: riskMeta(liveRisk?.level).color }}></span>
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-200 hidden sm:inline" style={{ fontFamily: 'var(--font-heading)' }}>
-              Street Zones:
+              Live zones:
             </span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap overflow-x-auto no-scrollbar py-0.5">
-            {STREET_SELECTOR_PILLS.map((pill) => {
+            {streetPills.map((pill) => {
               const isSelected = selectedZoneId === pill.id;
               const badgeColors = {
                 red: 'bg-red-500/25 text-red-300 border-red-500/50',

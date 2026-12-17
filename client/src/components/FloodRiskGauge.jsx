@@ -62,7 +62,7 @@ export function FloodRiskGauge({ score = 0, level = 'green', size = 140 }) {
           dominantBaseline="middle"
           fontSize={size * 0.22}
           fontWeight="800"
-          fontFamily="'Outfit', 'Inter', sans-serif"
+          fontFamily="var(--font-heading)"
           fill={colors.stroke}
           style={{ transition: 'fill 0.8s ease' }}
         >
@@ -74,7 +74,7 @@ export function FloodRiskGauge({ score = 0, level = 'green', size = 140 }) {
           dominantBaseline="middle"
           fontSize={size * 0.085}
           fontWeight="600"
-          fontFamily="'Outfit', 'Inter', sans-serif"
+          fontFamily="var(--font-heading)"
           fill="var(--text-muted)"
           letterSpacing="1"
         >
@@ -86,7 +86,7 @@ export function FloodRiskGauge({ score = 0, level = 'green', size = 140 }) {
       <div style={{
         background: colors.stroke,
         color: '#fff',
-        fontFamily: "'Outfit', 'Inter', sans-serif",
+        fontFamily: 'var(--font-heading)',
         fontSize: 10,
         fontWeight: 800,
         letterSpacing: '0.12em',

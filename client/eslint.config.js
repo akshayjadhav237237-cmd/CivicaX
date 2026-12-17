@@ -23,7 +23,10 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // No eslint-plugin-react here, so JSX-only usages (<motion.div>, { icon: Icon }) are whitelisted by name
+      // Fast-refresh hint only (dev HMR); files that also export helpers are fine
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^([A-Z_]|motion$)', argsIgnorePattern: '^[A-Z_]', caughtErrorsIgnorePattern: '^_' }],
     },
   },
 ])

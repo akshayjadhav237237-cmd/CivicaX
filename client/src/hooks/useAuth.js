@@ -4,6 +4,8 @@ export function useAuth() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const offline = useAuthStore((state) => state.offline);
+  const hasChecked = useAuthStore((state) => state.hasChecked);
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const login = useAuthStore((state) => state.login);
   const register = useAuthStore((state) => state.register);
@@ -20,6 +22,8 @@ export function useAuth() {
     user,
     isAuthenticated,
     isLoading,
+    offline,
+    hasChecked,
     checkAuth,
     login,
     register,
