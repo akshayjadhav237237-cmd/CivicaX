@@ -3,7 +3,7 @@
  * All of them degrade to static elements on touch devices and for prefers-reduced-motion.
  */
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { motion, useMotionValue, useSpring, useTransform, useInView, animate, useReducedMotion } from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform, useInView, animate, useReducedMotion, useScroll } from 'framer-motion';
 import Lenis from 'lenis';
 
 export const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
@@ -61,7 +61,7 @@ export function SpotlightCard({ children, className = '', color = 'rgba(76,141,2
   const rx = useSpring(useMotionValue(0), { stiffness: 160, damping: 18 });
   const ry = useSpring(useMotionValue(0), { stiffness: 160, damping: 18 });
   const bg = useTransform([mx, my], ([x, y]) => `radial-gradient(420px circle at ${x}px ${y}px, ${color}, transparent 65%)`);
-  const border = useTransform([mx, my], ([x, y]) => `radial-gradient(260px circle at ${x}px ${y}px, rgba(122,174,255,0.55), transparent 70%)`);
+  const border = useTransform([mx, my], ([x, y]) => `radial-gradient(260px circle at ${x}px ${y}px, rgba(76,141,255,0.6), transparent 70%)`);
   const reduce = useReducedMotion();
 
   const onMove = (e) => {
@@ -81,7 +81,7 @@ export function SpotlightCard({ children, className = '', color = 'rgba(76,141,2
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
-      className={`group relative overflow-hidden rounded-[22px] border border-white/[0.07] bg-white/[0.025] ${className}`}
+      className={`lp-card group relative overflow-hidden rounded-[22px] border ${className}`}
       {...rest}
     >
       {/* lit border */}
@@ -94,10 +94,11 @@ export function SpotlightCard({ children, className = '', color = 'rgba(76,141,2
   );
 }
 
-/** Ring that trails the cursor and swells over interactive elements (desktop only). */
+/** Ring that trails the cursor, swells over interactive elements and shows contextual labels (desktop only). */
 export function CursorFollower() {
   const [enabled] = useState(() => finePointer() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [hovering, setHovering] = useState(false);
+  const [label, setLabel] = useState('');
   const [down, setDown] = useState(false);
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
@@ -110,7 +111,10 @@ export function CursorFollower() {
     const move = (e) => {
       x.set(e.clientX);
       y.set(e.clientY);
-      setHovering(!!e.target.closest?.('a, button, [role="button"], input, [data-cursor="hover"]'));
+      const interactive = !!e.target.closest?.('a, button, [role="button"], input, [data-cursor="hover"]');
+      setHovering(interactive);
+      const host = interactive ? null : e.target.closest?.('[data-cursor-label]');
+      setLabel(host ? host.getAttribute('data-cursor-label') : '');
     };
     const dn = () => setDown(true);
     const up = () => setDown(false);
@@ -125,7 +129,7 @@ export function CursorFollower() {
   }, [enabled, reduce, x, y]);
 
   if (!enabled || reduce) return null;
-  const size = hovering ? 46 : 22;
+  const size = hovering ? 46 : label ? 34 : 22;
   return (
     <motion.div aria-hidden className="pointer-events-none fixed left-0 top-0 z-[100] mix-blend-difference" style={{ x: sx, y: sy }}>
       <motion.div
@@ -134,7 +138,25 @@ export function CursorFollower() {
         className="-translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80"
         style={{ background: hovering ? 'rgba(255,255,255,0.9)' : 'transparent' }}
       />
+      {label && (
+        <motion.span
+          key={label}
+          initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }}
+          className="absolute left-6 top-0 -translate-y-1/2 whitespace-nowrap font-mono text-[10.5px] uppercase tracking-[0.18em] text-white"
+        >
+          {label}
+        </motion.span>
+      )}
     </motion.div>
+  );
+}
+
+/** Thin progress bar along the top of the viewport. */
+export function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
+  return (
+    <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[linear-gradient(90deg,#3B7BFF,#22D3B4)]" style={{ scaleX }} />
   );
 }
 

@@ -6,24 +6,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { useTranslation } from '../../i18n';
 import { useRiskStore, riskMeta } from '../../stores/riskStore';
 import { navForRole, ROLE_LABEL } from './navConfig';
+import { Logo } from '../brand/Logo';
 
 export function BrandMark({ className = '' }) {
-  return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg viewBox="0 0 28 28" className="h-7 w-7 shrink-0" aria-hidden>
-        <defs>
-          <linearGradient id="cx-side-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7AAEFF" />
-            <stop offset="1" stopColor="#2EE6C5" />
-          </linearGradient>
-        </defs>
-        <rect x="1" y="1" width="26" height="26" rx="8" fill="#0A0E18" />
-        <path d="M6 17c2.5-3 5-3 7.5 0s5 3 8.5-1" stroke="url(#cx-side-g)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-        <path d="M6 12c2.5-3 5-3 7.5 0s5 3 8.5-1" stroke="url(#cx-side-g)" strokeWidth="2.2" fill="none" strokeLinecap="round" opacity="0.45" />
-      </svg>
-      <span className="text-[17px] font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>Civica<span className="text-azure-500">X</span></span>
-    </span>
-  );
+  return <span className={className} style={{ color: 'var(--text-primary)' }}><Logo size="sm" /></span>;
 }
 
 function timeAgo(iso) {

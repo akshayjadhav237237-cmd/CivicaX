@@ -8,6 +8,7 @@
 
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/unbounded";
 @import "@fontsource/instrument-serif/400.css";
 @import "@fontsource/instrument-serif/400-italic.css";
 
@@ -21,6 +22,7 @@
   --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-display: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-brand: 'Unbounded Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-ink-950: #04060B;
   --color-ink-900: #06080F;
@@ -718,3 +720,81 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Global Print Styles for Official Situation Reports */
 @media print { .no-print, .glass-nav, aside, nav, header, footer { display: none !important; } body { background: #ffffff !important; color: #0f172a !important; } main { margin: 0 !important; padding: 0 !important; overflow: visible !important; width: 100% !important; } }
+
+/* ===================================================================
+ * Landing page theme (light + dark). Components use these semantic
+ * colours (bg-lp-bg, text-lp-fg, border-lp-ink/10 …) instead of raw
+ * white/slate so the whole page flips with the theme toggle.
+ * ================================================================== */
+@theme inline {
+  --color-lp-bg: rgb(var(--lp-bg-rgb));
+  --color-lp-bg2: var(--lp-bg2);
+  --color-lp-panel: var(--lp-panel);
+  --color-lp-fg: var(--lp-fg);
+  --color-lp-text: var(--lp-text);
+  --color-lp-muted: var(--lp-muted);
+  --color-lp-faint: var(--lp-faint);
+  --color-lp-ink: var(--lp-ink);
+  --color-lp-accent: var(--lp-accent);
+  --color-lp-cta-hover: var(--lp-cta-hover);
+}
+.lp {
+  --lp-bg-rgb: 246 248 251;
+  --lp-bg2: #EDF1F7;
+  --lp-panel: #FFFFFF;
+  --lp-fg: #0A1222;
+  --lp-text: #2E3A4E;
+  --lp-muted: #4E5B70;
+  --lp-faint: #7A8699;
+  --lp-ink: #0A1222;
+  --lp-accent: #2F6FEA;
+  --lp-cta-hover: #2F6FEA;
+  --lp-shadow: 0 1px 2px rgba(10,18,34,0.04), 0 12px 32px -12px rgba(10,18,34,0.12);
+  color-scheme: light;
+}
+.lp.dark {
+  --lp-bg-rgb: 4 6 12;
+  --lp-bg2: #05070E;
+  --lp-panel: #070B16;
+  --lp-fg: #FFFFFF;
+  --lp-text: #CBD5E1;
+  --lp-muted: #94A3B8;
+  --lp-faint: #64748B;
+  --lp-ink: #FFFFFF;
+  --lp-accent: #7AAEFF;
+  --lp-cta-hover: #A9C8FF;
+  --lp-shadow: none;
+  color-scheme: dark;
+}
+.lp { transition: background-color .5s ease, color .5s ease; }
+.lp-card { background: color-mix(in oklab, var(--lp-ink) 2.5%, transparent); border-color: color-mix(in oklab, var(--lp-ink) 7%, transparent); box-shadow: var(--lp-shadow); }
+.lp:not(.dark) .lp-card { background: rgba(255,255,255,0.72); }
+.font-brand { font-family: var(--font-brand); font-weight: 600; letter-spacing: -0.035em; }
+.lp-brand-x { background: linear-gradient(135deg, #3B7BFF, #22D3B4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Hero overlays keep text legible over the 3D valley in both themes */
+.lp-hero-top { background: linear-gradient(180deg, rgb(var(--lp-bg-rgb) / 0.78) 0%, rgb(var(--lp-bg-rgb) / 0.18) 26%, transparent 45%, transparent 72%, rgb(var(--lp-bg-rgb) / 0.92) 100%); }
+.lp-hero-side { background: radial-gradient(62% 58% at 14% 40%, rgb(var(--lp-bg-rgb) / 0.82), rgb(var(--lp-bg-rgb) / 0.35) 55%, transparent 78%); }
+.lp:not(.dark) .lp-hero-side { background: radial-gradient(62% 60% at 14% 40%, rgb(var(--lp-bg-rgb) / 0.9), rgb(var(--lp-bg-rgb) / 0.5) 55%, transparent 80%); }
+.lp-glass { background: color-mix(in oklab, var(--lp-panel) 72%, transparent); border-color: color-mix(in oklab, var(--lp-ink) 10%, transparent); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+.lp:not(.dark) .lp-glass { box-shadow: 0 10px 40px -14px rgba(10,18,34,0.25); }
+.lp-stage {
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgb(76 141 255 / 0.10), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, rgb(46 230 197 / 0.08), transparent 62%),
+    var(--lp-panel);
+  border-color: color-mix(in oklab, var(--lp-ink) 8%, transparent);
+  box-shadow: var(--lp-shadow);
+}
+.lp.dark .lp-stage { box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 30px 80px -40px rgba(0,0,0,0.9); }
+/* accent text is tuned for dark; deepen it on the light theme for contrast */
+.lp:not(.dark) .text-azure-400, .lp:not(.dark) .text-azure-300 { color: #2F6FEA; }
+.lp:not(.dark) .text-signal-400, .lp:not(.dark) .text-signal-300 { color: #0B8F7A; }
+.lp:not(.dark) .cx-range::-webkit-slider-runnable-track { background: linear-gradient(90deg, #2F6FEA var(--pct, 0%), rgba(10,18,34,0.1) var(--pct, 0%)); }
+.lp:not(.dark) .cx-range::-moz-range-track { background: rgba(10,18,34,0.1); }
+.lp:not(.dark) .cx-range::-webkit-slider-thumb { background: #fff; box-shadow: 0 0 0 1px rgba(10,18,34,0.15), 0 0 0 5px rgba(47,111,234,0.18), 0 2px 6px rgba(10,18,34,0.2); }
+
+@keyframes lp-drop { from { transform: translateY(-12px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+@keyframes lp-flow { to { stroke-dashoffset: -40; } }
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+@keyframes lp-pulse-ring { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
