@@ -51,33 +51,31 @@ try { ({ startPipeline } = require('./modules/pipeline')); } catch(e) { console.
 const app = express();
 const httpServer = createServer(app);
 
-// Socket.io and CORS configuration
+// Socket.io and CORS configuration.
+// Only these origins may call the API with credentials. A permissive fallback would let any
+// website exchange a visitor's refresh cookie for an access token, so unknown origins get no
+// CORS headers. Add more with CORS_ORIGIN (comma-separated).
 const defaultOrigins = [
+  'https://akshayjadhav237237-cmd.github.io', // GitHub Pages frontend
   'https://civicax.vercel.app',
   'https://civicax-indol.vercel.app',
   'http://localhost:5173',
   'http://localhost:5174',
+  'http://localhost:4173',
 ];
 
 const configuredOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean)
+  ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)
   : [];
 
-const allowedOrigins = Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
+const allowedOrigins = new Set([...defaultOrigins, ...configuredOrigins]);
 
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow non-browser requests or local/whitelisted origins
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-      return callback(null, true);
-    }
-    // Allow any Vercel preview or production deployments
-    if (/\.vercel\.app$/.test(origin)) {
-      return callback(null, true);
-    }
-    // Default fallback allow
-    return callback(null, true);
+    // Non-browser clients (curl, uptime pings, server-to-server) send no Origin header.
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    logger.warn(`[CORS] Blocked origin ${origin}`);
+    return callback(null, false);
   },
   credentials: true,
 };
@@ -126,6 +124,11 @@ app.use('/api/v1/volunteers',    volunteersRoutes);
 
 // Global Express error handler
 app.use((err, _req, res, _next) => {
+  // Upload problems (too large, wrong type) are the client's to fix.
+  if (err.name === 'MulterError' || err.code === 'INVALID_FILE') {
+    const message = err.code === 'LIMIT_FILE_SIZE' ? 'Each photo must be 8 MB or smaller' : err.message;
+    return res.status(400).json({ success: false, error: message, code: 'INVALID_UPLOAD' });
+  }
   logger.error('Unhandled error:', err);
   res.status(err.status || 500).json({
     success: false,

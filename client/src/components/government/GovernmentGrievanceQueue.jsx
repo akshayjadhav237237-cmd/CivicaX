@@ -13,14 +13,9 @@ import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { GrievanceImageGallery } from '../civic/GrievanceImageGallery';
 import Papa from 'papaparse';
+import { mediaUrl } from '../../utils/format';
 
-const resolveImageUrl = (img) => {
-  if (!img) return '';
-  if (img.startsWith('http')) return img;
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1';
-  const origin = baseUrl.replace('/api/v1', '');
-  return `${origin}${img}`;
-};
+const resolveImageUrl = mediaUrl;
 
 
 const CATEGORY_ICONS = {

@@ -6,7 +6,7 @@ import {
   ChevronRight, Sparkles, RefreshCw, X, Eye
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import api, { API_BASE_URL } from '../services/api';
+import api from '../services/api';
 import toast from 'react-hot-toast';
 import { GlassCard } from '../components/ui/GlassCard';
 import { GlassButton } from '../components/ui/GlassButton';
@@ -22,6 +22,7 @@ import L from 'leaflet';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { mediaUrl } from '../utils/format';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -30,13 +31,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-const resolveImageUrl = (img) => {
-  if (!img) return '';
-  if (img.startsWith('http') || img.startsWith('blob:')) return img;
-  // Uploads are served by the API host; relative in dev (Vite proxies /uploads).
-  const origin = /^https?:\/\//.test(API_BASE_URL) ? new URL(API_BASE_URL).origin : '';
-  return `${origin}${img}`;
-};
+const resolveImageUrl = mediaUrl;
 
 const STATUS_LABEL = {
   submitted: 'Report submitted', assigned: 'Assigned to department', in_progress: 'Work in progress',

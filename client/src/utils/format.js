@@ -10,3 +10,15 @@ export function timeAgo(date) {
 
 /** The server's error message, or a fallback. */
 export const apiError = (err, fallback) => err?.response?.data?.error || fallback;
+
+/**
+ * URL for an uploaded photo: absolute URLs (Supabase Storage) as-is, /uploads/... paths on the
+ * API host (relative in dev, where Vite proxies /uploads).
+ */
+export function mediaUrl(img) {
+  if (!img) return '';
+  if (/^(https?:|blob:|data:)/.test(img)) return img;
+  const base = import.meta.env.VITE_API_BASE_URL || '';
+  const origin = /^https?:\/\//.test(base) ? new URL(base).origin : '';
+  return `${origin}${img}`;
+}

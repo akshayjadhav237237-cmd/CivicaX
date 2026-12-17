@@ -20,13 +20,21 @@ if (!databaseUrl) {
   process.exit(0);
 }
 
+if (!process.env.DIRECT_URL) {
+  // Migrations take advisory locks, which Supabase's transaction pooler (port 6543) does not support.
+  if (/:6543\b|pgbouncer=true/.test(databaseUrl)) {
+    console.warn('[MIGRATE] ⚠️ DATABASE_URL is a pooled connection and DIRECT_URL is not set. Set DIRECT_URL to the Supabase session pooler (port 5432) or migrations will fail.');
+  }
+  process.env.DIRECT_URL = databaseUrl;
+}
+
 try {
   console.log('[MIGRATE] Applying Prisma database migrations (npx prisma migrate deploy)...');
   const output = execSync('npx prisma migrate deploy', {
     cwd: path.resolve(__dirname, '..'),
     env: process.env,
     stdio: 'pipe',
-    timeout: 45000,
+    timeout: 120000,
   });
   console.log(output.toString());
   console.log('[MIGRATE] ✅ Database migrations applied successfully.');

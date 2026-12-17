@@ -11,14 +11,9 @@ import { GlassTimeline } from '../ui/GlassTimeline';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { GrievanceImageGallery } from './GrievanceImageGallery';
+import { mediaUrl } from '../../utils/format';
 
-const resolveImageUrl = (img) => {
-  if (!img) return '';
-  if (img.startsWith('http') || img.startsWith('blob:')) return img;
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1';
-  const origin = baseUrl.replace('/api/v1', '');
-  return `${origin}${img}`;
-};
+const resolveImageUrl = mediaUrl;
 
 const STATUS_COLOR = {
   submitted:   'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',

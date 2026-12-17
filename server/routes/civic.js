@@ -4,9 +4,7 @@
  */
 const express = require('express');
 const { z } = require('zod');
-const multer = require('multer');
-const path = require('path');
-const { randomUUID } = require('crypto');
+const { imageUpload, saveImages } = require('../services/fileStorage');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { roleGuard } = require('../middleware/roleGuard');
 const logger = require('../config/logger');
@@ -27,14 +25,8 @@ async function routeDepartment(category) {
 
 const router = express.Router();
 
-// Multer upload configuration — stores to /uploads/civic/
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, 'uploads/civic'),
-  filename: (_req, file, cb) => cb(null, `${randomUUID()}${path.extname(file.originalname)}`),
-});
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: (_req, file, cb) => {
-  if (file.mimetype.startsWith('image/')) cb(null, true); else cb(new Error('Only images allowed'));
-}});
+// Photos: Supabase Storage in production, ./uploads locally (services/fileStorage.js)
+const upload = imageUpload;
 
 const reportSchema = z.object({
   category: z.enum(['pothole', 'broken_streetlight', 'waste_management', 'drainage', 'water_supply', 'other']),
@@ -106,7 +98,12 @@ router.post('/reports', authenticate, upload.array('images', 3), async (req, res
       return res.status(400).json({ success: false, error: parsed.error.issues[0].message, code: 'VALIDATION_ERROR' });
     }
 
-    const images = req.files?.map(f => `/uploads/civic/${f.filename}`) || [];
+    let images;
+    try {
+      images = await saveImages(req.files, 'civic');
+    } catch (e) {
+      return res.status(e.status || 502).json({ success: false, error: e.message, code: 'UPLOAD_FAILED' });
+    }
     const dept = await routeDepartment(parsed.data.category);
     const title = parsed.data.title || CATEGORY_LABEL[parsed.data.category];
 
@@ -301,14 +298,7 @@ router.get('/stats', async (_req, res) => {
 
 // ─── Civic Grievances (Government Approval Workflow) ─────────────────────────
 
-// Multer for grievance images
-const grievanceStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, 'uploads/grievances'),
-  filename: (_req, file, cb) => cb(null, `${randomUUID()}${path.extname(file.originalname)}`),
-});
-const grievanceUpload = multer({ storage: grievanceStorage, limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: (_req, file, cb) => {
-  if (file.mimetype.startsWith('image/')) cb(null, true); else cb(new Error('Only images allowed'));
-}});
+const grievanceUpload = imageUpload;
 
 /**
  * POST /api/v1/civic/grievances
@@ -324,7 +314,12 @@ router.post('/grievances', authenticate, grievanceUpload.array('images', 3), asy
       return res.status(400).json({ success: false, error: 'Description must be at least 20 characters' });
     }
 
-    const imageUrls = (req.files || []).map(f => `/uploads/grievances/${f.filename}`);
+    let imageUrls;
+    try {
+      imageUrls = await saveImages(req.files, 'grievances');
+    } catch (e) {
+      return res.status(e.status || 502).json({ success: false, error: e.message, code: 'UPLOAD_FAILED' });
+    }
 
     const grievance = await prisma.civicGrievance.create({
       data: {
