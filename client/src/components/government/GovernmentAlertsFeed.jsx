@@ -30,7 +30,7 @@ const SEVERITY_STYLES = {
 export function GovernmentAlertsFeed({ onDispatch }) {
   const [events, setEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [firmsConfigured, setFirmsConfigured] = useState(true);
+  const [firmsConfigured] = useState(true);
   const [expandedId, setExpandedId] = useState(null);
 
   useEffect(() => { fetchEvents(); }, []);

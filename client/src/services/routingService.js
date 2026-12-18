@@ -629,7 +629,6 @@ export async function calculateSafeEvacuationRoute(
   origin,
   shelterDestination,
   hazardPolygons = KEDARNATH_DEFAULT_HAZARDS,
-  options = {}
 ) {
   const oLat = Number(Array.isArray(origin) ? origin[0] : origin.lat);
   const oLng = Number(Array.isArray(origin) ? origin[1] : origin.lng);
@@ -657,7 +656,7 @@ export async function calculateSafeEvacuationRoute(
     ]);
     rawRouteLatLngs = osrmResult.latLngs;
     totalDistanceMeters = osrmResult.distanceMeters;
-  } catch (osrmErr) {
+  } catch {
     // Fallback directly to geodesic interpolation
     routingSource = 'fallback_geometric';
     const fallback = generateGeometricVectorFallback(originLatLng, destLatLng);
@@ -699,7 +698,7 @@ export async function calculateSafeEvacuationRoute(
         finalRouteLatLngs = detourOsrm.latLngs;
         totalDistanceMeters = detourOsrm.distanceMeters;
         routingSource = 'osrm';
-      } catch (err) {
+      } catch {
         // Geometric detour fallback
         routingSource = 'fallback_geometric';
         const fallbackDetour = generateGeometricVectorFallback(originLatLng, destLatLng, detourWaypoints);

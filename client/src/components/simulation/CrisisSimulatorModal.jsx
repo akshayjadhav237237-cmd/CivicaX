@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Play,
@@ -24,10 +23,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useSimulationStore, SIMULATION_STAGES } from '../../stores/simulationStore';
-import { useTranslation } from '../../i18n';
 
 export function CrisisSimulatorModal() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     isOpen,
@@ -49,7 +46,6 @@ export function CrisisSimulatorModal() {
     setSpeed,
   } = useSimulationStore();
 
-  const [isAudioEnabled, setIsAudioEnabled] = useState(false);
 
   if (!isOpen && !isMinimized && !isRunning) return null;
 

@@ -1,0 +1,82 @@
+name: Checks
+
+# Runs on every pull request and every push to main, so a change that breaks the server, the
+# database migrations or the website shows up before it is merged and deployed.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server tests and migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: civicax
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Apply every migration to an empty database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/civicax
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/civicax
+        run: npx prisma migrate deploy
+      - name: Schema matches the migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/civicax
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/civicax
+          PGPASSWORD: postgres
+        run: |
+          # Prisma rebuilds the migrations in a scratch database and compares them with schema.prisma
+          psql -h localhost -U postgres -c 'CREATE DATABASE shadow'
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url postgresql://postgres:postgres@localhost:5432/shadow --exit-code
+      - name: Tests
+        run: npm test
+
+  client:
+    name: Website lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Build as GitHub Pages does
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/

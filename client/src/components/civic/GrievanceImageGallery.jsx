@@ -3,11 +3,9 @@ import { useState, useEffect } from 'react';
 export function GrievanceImageGallery({ images = [] }) {
   const [selectedIdx, setSelectedIdx] = useState(null);
 
-  if (!images || images.length === 0) return null;
-
-  // Handle keyboard navigation for the lightbox
+  // Handle keyboard navigation for the lightbox (hooks run before any early return)
   useEffect(() => {
-    if (selectedIdx === null) return;
+    if (selectedIdx === null || !images?.length) return;
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setSelectedIdx(null);
@@ -21,7 +19,9 @@ export function GrievanceImageGallery({ images = [] }) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIdx, images.length]);
+  }, [selectedIdx, images?.length]);
+
+  if (!images || images.length === 0) return null;
 
   return (
     <div className="w-full flex flex-col gap-2">
