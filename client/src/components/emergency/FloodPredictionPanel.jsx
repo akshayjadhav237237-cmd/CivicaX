@@ -118,7 +118,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
     }
 
     setLoading(true);
-    setLoadingMessage('Syncing live satellite telemetry...');
+    setLoadingMessage('Loading the latest forecast…');
 
     try {
       // Step 1: Check general flood-risk health/status

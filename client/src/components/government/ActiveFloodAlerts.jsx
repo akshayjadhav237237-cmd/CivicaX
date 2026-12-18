@@ -166,7 +166,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
                   >
                     ▶
                   </span>
-                  📋 Official Situation Report
+                  Situation report
                 </button>
                 {expandedBriefings[item._id ?? idx] && (
                   <div
@@ -179,7 +179,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
                     className="backdrop-blur-sm mt-2 rounded-lg bg-slate-50/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 border border-l-0 border-slate-200/50 dark:border-slate-800"
                   >
                     <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 select-none">
-                      AI Generated • GPT-4o • {item.createdAt ? new Date(item.createdAt).toLocaleString() : 'N/A'}
+                      Briefing · {item.createdAt ? new Date(item.createdAt).toLocaleString() : 'N/A'}
                     </div>
                     <div className="whitespace-pre-wrap leading-relaxed">{item.governmentBriefing}</div>
                   </div>

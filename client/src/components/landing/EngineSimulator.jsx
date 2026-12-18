@@ -116,7 +116,7 @@ export function EngineSimulator() {
         <Reveal delay={0.1}>
           <p className="mt-5 text-[16.5px] leading-relaxed text-lp-muted">
             Change the weather and watch the SCS curve-number runoff, unit-hydrograph peak and Manning channel capacity
-            recompute for every micro-zone from Kedarnath to Sonprayag. It is the exact engine the server runs on live satellite data — not an animation.
+            recompute for every micro-zone from Kedarnath to Sonprayag. It is the same engine the server runs on live weather data, not an animation.
           </p>
         </Reveal>
       </div>

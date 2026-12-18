@@ -25,7 +25,7 @@ import toast from 'react-hot-toast';
 // Incident Archive & Active Incidents Roster
 const ACTIVE_INCIDENTS = [
   {
-    id: 'NDMA-UK-RUD-2026-FL08',
+    id: 'SAMPLE-RUD-01',
     title: 'Mandakini Basin Cloudburst & Flash Surge',
     district: 'Rudraprayag',
     state: 'Uttarakhand',
@@ -36,10 +36,10 @@ const ACTIVE_INCIDENTS = [
     status: 'ACTIVE EMERGENCY',
     lastUpdated: '07 Nov 2026, 06:45 IST',
     sitrepCount: 4,
-    commander: 'Dr. Saurabh Joshi, IAS (DM Rudraprayag)'
+    commander: 'District Magistrate, Rudraprayag (sample)'
   },
   {
-    id: 'NDMA-UK-CHA-2026-FL03',
+    id: 'SAMPLE-CHA-02',
     title: 'Alaknanda Tributary Inundation',
     district: 'Chamoli',
     state: 'Uttarakhand',
@@ -50,32 +50,32 @@ const ACTIVE_INCIDENTS = [
     status: 'CONTAINED SURGE',
     lastUpdated: '06 Nov 2026, 21:30 IST',
     sitrepCount: 2,
-    commander: 'Himanshu Khurana, IAS (DM Chamoli)'
+    commander: 'District Magistrate, Chamoli (sample)'
   }
 ];
 
 const HISTORICAL_SITREPS = [
   {
     id: 'SITREP-04',
-    incidentId: 'NDMA-UK-RUD-2026-FL08',
+    incidentId: 'SAMPLE-RUD-01',
     timestamp: '07 Nov 2026, 06:45 IST',
-    author: 'Dr. Saurabh Joshi, IAS',
+    author: 'District Magistrate (sample)',
     summary: 'NASA GPM telemetry peak wave arrival at Sonprayag (T+42m). 6 wards submerged. 33kV substation isolated.',
-    classification: 'RESTRICTED // OPERATIONAL',
+    classification: 'SAMPLE — training scenario, not a real event',
     status: 'Transmitted to SEOC & MHA'
   },
   {
     id: 'SITREP-03',
-    incidentId: 'NDMA-UK-RUD-2026-FL08',
+    incidentId: 'SAMPLE-RUD-01',
     timestamp: '06 Nov 2026, 22:30 IST',
     author: 'Col. R. K. Rawat, NDRF',
     summary: 'Stage II Mandatory Evacuation order enforced for 14,200 riparian residents. 4 NDRF teams deployed.',
-    classification: 'RESTRICTED // OPERATIONAL',
+    classification: 'SAMPLE — training scenario, not a real event',
     status: 'Transmitted to SEOC'
   },
   {
     id: 'SITREP-02',
-    incidentId: 'NDMA-UK-RUD-2026-FL08',
+    incidentId: 'SAMPLE-RUD-01',
     timestamp: '06 Nov 2026, 17:15 IST',
     author: 'DEOC Rudraprayag Ops',
     summary: 'Catchment AWS Kedarnath recorded 118mm rain in 90 min. Mandakini gauge breached Warning Level (624.5m).',
@@ -84,9 +84,9 @@ const HISTORICAL_SITREPS = [
   },
   {
     id: 'SITREP-01',
-    incidentId: 'NDMA-UK-CHA-2026-FL03',
+    incidentId: 'SAMPLE-CHA-02',
     timestamp: '06 Nov 2026, 11:00 IST',
-    author: 'Himanshu Khurana, IAS',
+    author: 'District Magistrate (sample)',
     summary: 'Tapovan tunnel access single-lane restriction. Barrage water discharge maintained at 980 m3/s.',
     classification: 'OPERATIONAL WATCH',
     status: 'Archived'
@@ -94,7 +94,7 @@ const HISTORICAL_SITREPS = [
 ];
 
 export function DamageAssessmentPage() {
-  const [selectedIncidentId, setSelectedIncidentId] = useState('NDMA-UK-RUD-2026-FL08');
+  const [selectedIncidentId, setSelectedIncidentId] = useState('SAMPLE-RUD-01');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
   const activeIncident = ACTIVE_INCIDENTS.find(inc => inc.id === selectedIncidentId) || ACTIVE_INCIDENTS[0];
@@ -102,7 +102,7 @@ export function DamageAssessmentPage() {
 
   const handleIncidentSelect = (id) => {
     setSelectedIncidentId(id);
-    toast.success(`Active SITREP switched to ${id}`);
+    toast.success(`Showing sample scenario ${id}`);
   };
 
   return (
@@ -111,11 +111,8 @@ export function DamageAssessmentPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-blue-600 text-white font-mono">
-              NDMA / DDMA CRISIS SUITE
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              Disaster Management Act 2005 Compliant
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-slate-950">
+              Training scenario
             </span>
           </div>
           <h1
@@ -123,10 +120,10 @@ export function DamageAssessmentPage() {
             style={{ fontFamily: 'var(--font-heading)' }}
           >
             <ShieldAlert className="text-red-600" size={28} />
-            Situation Report & Damage Assessment Builder
+            Situation reports
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">
-            Official National Disaster Management Authority (NDMA) incident command & damage assessment module for District Magistrates, Incident Commanders, Relief Commissioners, and Municipal Executives.
+            Practise writing a situation report in the NDMA format. The two incidents below are made-up training scenarios: the numbers, places and timings are examples, not real events.
           </p>
         </div>
 
@@ -140,8 +137,8 @@ export function DamageAssessmentPage() {
             SITREP History ({HISTORICAL_SITREPS.length})
           </button>
           <div className="px-3 py-2 text-xs font-mono font-bold rounded-xl bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-900 flex items-center gap-1.5">
-            <Activity size={14} className="text-red-600 animate-pulse" />
-            OPERATIONAL WATCH: ACTIVE
+            <Activity size={14} className="text-red-600" />
+            Sample data
           </div>
         </div>
       </div>
@@ -228,7 +225,7 @@ export function DamageAssessmentPage() {
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
               <Calendar size={14} className="text-blue-600" />
-              Official Situation Reports (SITREP Archive Log)
+              Earlier sample reports
             </h3>
             <button
               onClick={() => setShowHistoryModal(false)}

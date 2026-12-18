@@ -35,13 +35,13 @@ import {
 // Preset Incident Templates for NDMA Command Centers
 const INCIDENT_PRESETS = [
   {
-    id: 'NDMA-UK-RUD-2026-FL08',
+    id: 'SAMPLE-RUD-01',
     name: 'Mandakini Basin Cloudburst & Flash Surge (Rudraprayag)',
     state: 'Uttarakhand',
     district: 'Rudraprayag',
     division: 'Garhwal Division',
     alertLevel: 'RED',
-    securityClassification: 'RESTRICTED // OPERATIONAL',
+    securityClassification: 'SAMPLE — training scenario, not a real event',
     sitrepNo: 'SITREP-04 / 2026',
     disasterLevel: 'Level 3 (L-3) Major Hydrological Crisis',
     eventTitle: 'Catchment Cloudburst & Glacial Outburst Surge',
@@ -95,20 +95,20 @@ const INCIDENT_PRESETS = [
     reliefCampsCapacity: 6000,
     reliefCampsOccupancy: 4650,
     foodPacketsDistributed: 12500,
-    officerName: 'Dr. Saurabh Joshi, IAS',
+    officerName: 'District Magistrate (sample)',
     officerDesignation: 'District Magistrate & Chairman DDMA, Rudraprayag',
-    incidentCommander: 'Col. R. K. Rawat, Commandant 8th Bn NDRF',
-    officerBadge: 'UK-DDMA-0914-DM',
+    incidentCommander: 'NDRF team commander (sample)',
+    officerBadge: 'SAMPLE',
     officerDirectives: '1. Enforce complete vehicular freeze on NH-107 downstream of Kund.\n2. Prioritize rotary airlift from Guptkashi for 42 high-acuity patients.\n3. Mobilize additional 8 high-volume dewatering pumps to clear PHC ground floor by 09:00 IST.\n4. Maintain 33kV substation electrical lockout until gauge drops below 627.0m.\n5. Issue warning sirens at Tilwara and Rudraprayag confluence.'
   },
   {
-    id: 'NDMA-UK-CHA-2026-FL03',
+    id: 'SAMPLE-CHA-02',
     name: 'Alaknanda Tributary Inundation (Chamoli Sector)',
     state: 'Uttarakhand',
     district: 'Chamoli',
     division: 'Garhwal Division',
     alertLevel: 'ORANGE',
-    securityClassification: 'RESTRICTED // OPERATIONAL',
+    securityClassification: 'SAMPLE — training scenario, not a real event',
     sitrepNo: 'SITREP-02 / 2026',
     disasterLevel: 'Level 2 (L-2) Regional Hazard Alert',
     eventTitle: 'Glacial Splay & High-Discharge Snowmelt Surge',
@@ -159,15 +159,15 @@ const INCIDENT_PRESETS = [
     reliefCampsCapacity: 3500,
     reliefCampsOccupancy: 2450,
     foodPacketsDistributed: 6000,
-    officerName: 'Himanshu Khurana, IAS',
+    officerName: 'District Magistrate (sample)',
     officerDesignation: 'District Magistrate & Chairman DDMA, Chamoli',
-    incidentCommander: 'Dy. Commandant V. S. Negi, SDRF',
-    officerBadge: 'UK-DDMA-0412-DM',
+    incidentCommander: 'SDRF deputy commander (sample)',
+    officerBadge: 'SAMPLE',
     officerDirectives: 'Maintain vigil on barrage water levels. Issue siren alerts if discharge exceeds 1,100 m3/s.'
   }
 ];
 
-export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' }) {
+export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
   const openSimulator = useSimulationStore((state) => state.openSimulator);
   const isSimulationRunning = useSimulationStore((state) => state.isRunning);
   const currentStageIndex = useSimulationStore((state) => state.currentStageIndex);
@@ -220,14 +220,14 @@ export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' })
     return Math.min(100, Math.round((incidentData.reliefCampsOccupancy / incidentData.reliefCampsCapacity) * 100));
   }, [incidentData.reliefCampsCapacity, incidentData.reliefCampsOccupancy]);
 
-  // AI-synthesized briefing generator simulation (GPT-4o style)
+  // Drafts a plain summary from the figures entered in this report (a template, not an AI model)
   const handleRegenerateAIBriefing = () => {
     setIsGeneratingBriefing(true);
     setTimeout(() => {
-      const newBriefing = `EXECUTIVE SITUATION BRIEFING FOR DISTRICT MAGISTRATE (${incidentData.district.toUpperCase()}): Telemetric sensors indicate an intensified ${incidentData.eventTitle} affecting the ${incidentData.riverName} corridor. Current gauge reading of ${incidentData.gaugeLevelMeters}m represents ${incidentData.overflowRatio}x surge above high flood datum. Extreme rainfall (${incidentData.rainfallRateMmH} mm/h via NASA GPM constellation) combined with critically saturated soil (${incidentData.soilSaturationPct}% SMAP index) produces high-velocity streamflow (${incidentData.streamVelocityMs} m/s) with peak wave arrival at ${incidentData.peakSurgeETA}. ${incidentData.inundatedWardsCount} of ${incidentData.totalWardsCount} municipal wards are flooded with ${incidentData.evacuatedHeadcount.toLocaleString()} civilians safely evacuated (${evacuationRate}% completion). PRIORITY OPERATIONAL DIRECTIVES: (1) Sustain deployment of ${incidentData.ndrfBattalions} to vulnerable sectors; (2) Run ${incidentData.dewateringPumpsCount} dewatering pump units continuously at PHC and road choke points; (3) Enforce total electrical lockout of flooded sub-stations; (4) Retain ${incidentData.icuBedsAvailable} ICU beds and ${incidentData.oxygenCylindersActive} oxygen cylinders for critical triage.`;
+      const newBriefing = `Summary for the District Magistrate, ${incidentData.district}: an intensified ${incidentData.eventTitle} affecting the ${incidentData.riverName} corridor. Current gauge reading of ${incidentData.gaugeLevelMeters}m represents ${incidentData.overflowRatio}x surge above high flood datum. Extreme rainfall (${incidentData.rainfallRateMmH} mm/h) combined with critically saturated soil (${incidentData.soilSaturationPct}% soil saturation) produces high-velocity streamflow (${incidentData.streamVelocityMs} m/s) with peak wave arrival at ${incidentData.peakSurgeETA}. ${incidentData.inundatedWardsCount} of ${incidentData.totalWardsCount} municipal wards are flooded with ${incidentData.evacuatedHeadcount.toLocaleString()} civilians safely evacuated (${evacuationRate}% completion). Priorities: (1) Sustain deployment of ${incidentData.ndrfBattalions} to vulnerable sectors; (2) Run ${incidentData.dewateringPumpsCount} dewatering pump units continuously at PHC and road choke points; (3) Enforce total electrical lockout of flooded sub-stations; (4) Retain ${incidentData.icuBedsAvailable} ICU beds and ${incidentData.oxygenCylindersActive} oxygen cylinders for critical triage.`;
       updateField('officerDirectives', newBriefing);
       setIsGeneratingBriefing(false);
-      toast.success('AI Situation Briefing successfully regenerated via GPT-4o synthesis!');
+      toast.success('Summary drafted from the figures in this report');
     }, 900);
   };
 
@@ -595,8 +595,8 @@ export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' })
                     {incidentData.sitrepNo}
                   </span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-                  NATIONAL DISASTER MANAGEMENT AUTHORITY (NDMA)
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                  Situation report (NDMA format) — draft
                 </h1>
                 <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase">
                   STATE DISASTER MANAGEMENT AUTHORITY ({incidentData.state.toUpperCase()}) // DDMA {incidentData.district.toUpperCase()}
@@ -978,13 +978,13 @@ export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' })
             </div>
           </div>
 
-          {/* SECTION 5: AI-SYNTHESIZED INCIDENT BRIEFING (GPT-4o) */}
+          {/* SECTION 5: summary drafted from the figures above */}
           <div className="ndma-section-box mb-6 p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 avoid-break">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-blue-200 dark:border-blue-900">
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded bg-blue-600 text-white flex items-center justify-center text-[10px] font-mono">5</span>
                 <h3 className="text-xs sm:text-sm font-black tracking-wider uppercase text-slate-900 dark:text-white flex items-center gap-2">
-                  SECTION 5: AI-SYNTHESIZED INCIDENT BRIEFING (GPT-4o INTELLIGENCE CORE)
+                  Section 5: Summary and priorities
                 </h3>
               </div>
               <div className="no-print">
@@ -994,7 +994,7 @@ export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' })
                   className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-900 border border-blue-300 dark:border-blue-800 rounded-lg hover:bg-blue-50 dark:hover:bg-slate-800 transition-all cursor-pointer shadow-sm"
                 >
                   <RefreshCw size={11} className={isGeneratingBriefing ? 'animate-spin' : ''} />
-                  {isGeneratingBriefing ? 'Synthesizing...' : 'Regenerate Briefing'}
+                  {isGeneratingBriefing ? 'Drafting…' : 'Draft from figures'}
                 </button>
               </div>
             </div>
@@ -1004,13 +1004,13 @@ export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' })
             </div>
           </div>
 
-          {/* OFFICIAL COMMAND SIGN-OFF & VERIFICATION BLOCK */}
+          {/* Sign-off block: a draft prepared in CivicaX, never presented as signed or official */}
           <div className="border-t-2 border-slate-900 dark:border-slate-300 pt-5 mt-6 avoid-break">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
               {/* Authenticated Officer Details */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                  AUTHORIZING COMMANDING OFFICER:
+                  Prepared for:
                 </span>
                 <p className="text-base font-bold text-slate-900 dark:text-white">
                   {incidentData.officerName}
@@ -1018,32 +1018,18 @@ export function NDMAReportBuilder({ initialPresetId = 'NDMA-UK-RUD-2026-FL08' })
                 <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                   {incidentData.officerDesignation}
                 </p>
-                <p className="text-[11px] text-slate-500 font-mono">
-                  Official Security Badge ID: <strong>{incidentData.officerBadge}</strong>
-                </p>
                 <p className="text-[11px] text-slate-500">
-                  Co-Signatory / Tactical Commander: <strong>{incidentData.incidentCommander}</strong>
+                  Incident commander: <strong>{incidentData.incidentCommander}</strong>
                 </p>
               </div>
 
-              {/* Digital Seal & Timestamp Stamp */}
+              {/* Draft notice in place of a signature */}
               <div className="sm:text-right flex flex-col justify-end space-y-1.5">
-                <div className="inline-block sm:self-end border-2 border-slate-900 dark:border-slate-300 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 max-w-xs text-left sm:text-right">
-                  <div className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400">
-                    DIGITALLY SIGNED & VERIFIED
+                <div className="inline-block sm:self-end border-2 border-dashed border-amber-500 p-2.5 rounded-lg max-w-xs text-left sm:text-right">
+                  <div className="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">Draft — not an official document</div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                    Prepared in CivicaX. It becomes official only when issued by the District Disaster Management Authority.
                   </div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white uppercase">
-                    DDMA RUDRAPRAYAG CONTROL
-                  </div>
-                  <div className="text-[10px] font-mono text-slate-600 dark:text-slate-400">
-                    HASH: SHA256:7D49F91A...0E281BF
-                  </div>
-                  <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">
-                    STATUS: RESTRICTED TRANSMISSION COMPLETE
-                  </div>
-                </div>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500">
-                  Certified under Section 30 of Disaster Management Act, 2005 (Act No. 53 of 2005)
                 </div>
               </div>
             </div>
