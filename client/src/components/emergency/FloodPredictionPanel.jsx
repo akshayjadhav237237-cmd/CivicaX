@@ -256,7 +256,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
             <button
               onClick={handleRefresh}
               disabled={loading}
-              className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 px-2 py-0.5 rounded transition duration-200 flex items-center gap-1 disabled:opacity-50"
+              className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 min-h-9 px-3 rounded-lg transition duration-200 flex items-center gap-1 disabled:opacity-50"
             >
               🔄 {loading ? 'Running...' : 'Refresh'}
             </button>

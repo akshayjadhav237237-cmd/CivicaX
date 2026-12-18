@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Bell, Menu, Search, Sun, Moon, Zap, CornerDownLeft, MapPin, AlertCircle, FileText, ShieldAlert, Loader2, CheckCheck,
+  Bell, Search, Sun, Moon, Zap, CornerDownLeft, MapPin, AlertCircle, FileText, ShieldAlert, Loader2, CheckCheck,
 } from 'lucide-react';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { useAuth } from '../../hooks/useAuth';
@@ -149,14 +149,15 @@ function CommandPalette({ open, onClose }) {
 function IconButton({ children, label, className = '', ...props }) {
   return (
     <button type="button" aria-label={label} title={label}
-      className={`relative grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-[var(--hover-bg)] ${className}`}
+      className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-[var(--hover-bg)] ${className}`}
       style={{ color: 'var(--text-secondary)' }} {...props}>
       {children}
     </button>
   );
 }
 
-export function TopBar({ onMenuClick }) {
+// On phones the bottom tab bar's "More" opens the menu, so the top bar has no menu button there.
+export function TopBar() {
   const location = useLocation();
   const { t, language, toggleLanguage } = useTranslation();
   const { isDark, toggleTheme } = useThemeStore();
@@ -193,8 +194,6 @@ export function TopBar({ onMenuClick }) {
     <>
       <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b px-4 sm:px-6 lg:px-8"
         style={{ background: 'var(--bg-nav)', borderColor: 'var(--divider)', backdropFilter: 'var(--glass-blur-nav)', WebkitBackdropFilter: 'var(--glass-blur-nav)' }}>
-        <IconButton label="Open menu" className="-ml-2 md:hidden" onClick={onMenuClick}><Menu className="h-5 w-5" /></IconButton>
-
         <h1 className="min-w-0 truncate text-[17px] font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>{title}</h1>
 
         {risk && (
@@ -205,7 +204,7 @@ export function TopBar({ onMenuClick }) {
           </span>
         )}
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <button type="button" onClick={() => setPalette(true)}
             className="hidden h-9 w-[260px] items-center gap-2 rounded-full border px-3 text-[13.5px] transition-colors hover:bg-[var(--hover-bg)] md:flex xl:w-[320px]"
             style={{ borderColor: 'var(--bg-card-border)', color: 'var(--text-muted)', background: 'var(--bg-card-subtle)' }}>
@@ -215,7 +214,8 @@ export function TopBar({ onMenuClick }) {
           <IconButton label="Search" className="md:hidden" onClick={() => setPalette(true)}><Search className="h-[18px] w-[18px]" /></IconButton>
 
           <button type="button" onClick={openSimulator}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors ${isSimulationRunning ? 'animate-pulse border-red-500 bg-red-600 text-white' : 'border-red-500/30 text-red-500 hover:bg-red-500/10'}`}
+            aria-label="Crisis drill"
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-[12.5px] font-medium transition-colors ${isSimulationRunning ? 'animate-pulse border-red-500 bg-red-600 text-white' : 'border-red-500/30 text-red-500 hover:bg-red-500/10'}`}
             title="Run a scripted 60-second crisis drill based on the 2013 Kedarnath flood">
             <Zap className="h-3.5 w-3.5" /><span className="hidden sm:inline">{isSimulationRunning ? 'Drill running' : 'Crisis drill'}</span>
           </button>
