@@ -33,7 +33,7 @@ const sosIcon = L.divIcon({
 const dispatchIcon = L.divIcon({
   className: 'custom-dispatch-icon',
   html: `<div class="relative flex h-6 w-6">
-    <span class="relative inline-flex rounded-full h-6 w-6 bg-blue-500 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans">🚒</span>
+    <span class="relative inline-flex rounded-full h-6 w-6 bg-blue-500 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans"></span>
   </div>`,
   iconSize: [24, 24],
   iconAnchor: [12, 12]
@@ -42,7 +42,7 @@ const dispatchIcon = L.divIcon({
 const closureIcon = L.divIcon({
   className: 'custom-closure-icon',
   html: `<div class="relative flex h-6 w-6">
-    <span class="relative inline-flex rounded-full h-6 w-6 bg-orange-600 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans">⚠️</span>
+    <span class="relative inline-flex rounded-full h-6 w-6 bg-orange-600 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans"></span>
   </div>`,
   iconSize: [24, 24],
   iconAnchor: [12, 12]
@@ -255,7 +255,7 @@ export function GovernmentSituationMap({ socket }) {
           aria-expanded={showLayers}
           className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 font-bold text-xs text-slate-700 dark:text-slate-200 uppercase tracking-wider"
         >
-          <Crosshair size={12} /> {showLayers ? 'Command Overlays' : 'Layers'}
+          <Crosshair size={12} /> {showLayers ? 'Map layers' : 'Layers'}
           <ChevronDown size={14} className={`ml-auto transition-transform ${showLayers ? 'rotate-180' : ''}`} />
         </button>
         {showLayers && (

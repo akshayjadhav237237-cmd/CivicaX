@@ -470,7 +470,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-red-600 animate-ping" />
             <span className="text-xs font-bold tracking-wider uppercase text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/60 px-2.5 py-1 rounded-md border border-red-300 dark:border-red-800">
-              NDMA Operational Protocol
+              NDMA format
             </span>
           </div>
 
@@ -750,7 +750,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
               </div>
 
               <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
-                <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 mb-1">
+                <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 mb-1">
                   <Waves size={14} />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Manning Stream Velocity
@@ -857,7 +857,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
                     <th className="py-2 px-3">Infrastructure Facility</th>
                     <th className="py-2 px-3">Sector</th>
                     <th className="py-2 px-3">Operational Status</th>
-                    <th className="py-2 px-3">Tactical Impact & Directives</th>
+                    <th className="py-2 px-3">Impact and actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -868,7 +868,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
                         {item.type === 'Healthcare' && <HeartPulse size={13} className="text-red-500" />}
                         {item.type === 'Power Grid' && <Zap size={13} className="text-amber-500" />}
                         {item.type === 'Sanitation' && <Droplets size={13} className="text-cyan-500" />}
-                        {item.type === 'Telecom' && <AlertCircle size={13} className="text-purple-500" />}
+                        {item.type === 'Telecom' && <AlertCircle size={13} className="text-blue-500" />}
                         {item.name}
                       </td>
                       <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 font-mono text-[11px]">{item.type}</td>
@@ -1045,10 +1045,10 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
           <div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <SlidersHorizontal className="text-blue-600" size={20} />
-              Commanding Officer Input & Telemetry Adjustments
+              Edit the report
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Field commanders and district magistrates can update real-time telemetry, headcounts, damage observations, and directives. Changes immediately synchronize to the Official SITREP and export packages.
+              Change the figures, headcounts, damage notes and actions. The report preview and exports update as you type.
             </p>
           </div>
 
@@ -1102,7 +1102,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
             {/* Field: Hydrological Sensors */}
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3">
               <h4 className="font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 text-[11px] flex items-center gap-1.5">
-                <Droplets size={14} className="text-blue-500" /> Hydrological Telemetry
+                <Droplets size={14} className="text-blue-500" /> River and rain
               </h4>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -1226,7 +1226,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
             {/* Field: Critical Infrastructure Status */}
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3 md:col-span-2">
               <h4 className="font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 text-[11px] flex items-center gap-1.5">
-                <Building2 size={14} className="text-purple-500" /> Critical Infrastructure Status Control
+                <Building2 size={14} className="text-blue-500" /> Critical Infrastructure Status Control
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {incidentData.criticalInfrastructure.map((infra, idx) => (
@@ -1285,7 +1285,7 @@ export function NDMAReportBuilder({ initialPresetId = 'SAMPLE-RUD-01' }) {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tactical Directives / DM Remarks</label>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Actions / DM remarks</label>
                 <textarea
                   rows={4}
                   value={incidentData.officerDirectives}

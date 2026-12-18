@@ -53,7 +53,7 @@ export function initFloodAlertNotifier(socket) {
     // Fire a general flood alert for orange or red levels
     if (alertLevel === 'orange' || alertLevel === 'red') {
       try {
-        new Notification('⚠️ CivicaX Flood Alert', {
+        new Notification('CivicaX Flood Alert', {
           body: summary ?? `Alert level ${alertLevel.toUpperCase()} in ${zoneName ?? zoneId}.`,
           icon: '/logo.png',
           badge: '/logo.png',
@@ -70,7 +70,7 @@ export function initFloodAlertNotifier(socket) {
     if (alertLevel === 'red' && (riverStatus?.etaMinutes ?? Infinity) <= 15) {
       setTimeout(() => {
         try {
-          new Notification('🚨 EVACUATE NOW — ' + (zoneName ?? zoneId), {
+          new Notification('EVACUATE NOW — ' + (zoneName ?? zoneId), {
             body: `Flood water arriving in ${Math.round(riverStatus.etaMinutes)} minutes. Move to higher ground immediately.`,
             requireInteraction: true,
             tag: zoneId + '-evacuate',

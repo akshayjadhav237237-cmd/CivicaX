@@ -23,6 +23,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { mediaUrl } from '../utils/format';
+import { CategoryIcon } from '../components/ui/categoryIcons';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -69,12 +70,12 @@ function RecenterMap({ lat, lng }) {
 }
 
 const CATEGORY_META = {
-  pothole: { label: 'Road / Pothole', icon: '🛣️', color: 'orange' },
-  broken_streetlight: { label: 'Streetlight / Power', icon: '💡', color: 'yellow' },
-  drainage: { label: 'Drainage / Culvert', icon: '🚰', color: 'blue' },
-  water_supply: { label: 'Water Supply', icon: '💧', color: 'blue' },
-  waste_management: { label: 'Waste Management', icon: '🗑️', color: 'green' },
-  other: { label: 'Infrastructure', icon: '📋', color: 'purple' },
+  pothole: { label: 'Road / Pothole', color: 'orange' },
+  broken_streetlight: { label: 'Streetlight / Power', color: 'yellow' },
+  drainage: { label: 'Drainage / Culvert', color: 'blue' },
+  water_supply: { label: 'Water Supply', color: 'blue' },
+  waste_management: { label: 'Waste Management', color: 'green' },
+  other: { label: 'Infrastructure', color: 'purple' },
 };
 
 export function CivicPage() {
@@ -454,12 +455,12 @@ export function CivicPage() {
             onChange={e => setCategoryFilter(e.target.value)}
           >
             <option value="all">All Categories</option>
-            <option value="pothole">🛣️ Potholes & Roads</option>
-            <option value="broken_streetlight">💡 Streetlights & Signals</option>
-            <option value="drainage">🚰 Drainage & Culverts</option>
-            <option value="water_supply">💧 Water Supply Mains</option>
-            <option value="waste_management">🗑️ Waste & Dumping</option>
-            <option value="other">📋 Other Infrastructure</option>
+            <option value="pothole">Potholes & Roads</option>
+            <option value="broken_streetlight">Streetlights & Signals</option>
+            <option value="drainage">Drainage & Culverts</option>
+            <option value="water_supply">Water Supply Mains</option>
+            <option value="waste_management">Waste & Dumping</option>
+            <option value="other">Other Infrastructure</option>
           </select>
         </div>
       </GlassCard>
@@ -559,7 +560,7 @@ export function CivicPage() {
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 mb-1.5 uppercase tracking-wide">
-                        <span>{catMeta.icon}</span>
+                        <CategoryIcon category={report.category} className="h-3.5 w-3.5" />
                         <span>{catMeta.label}</span>
                       </div>
 
@@ -615,7 +616,7 @@ export function CivicPage() {
         })()}
 
       {/* Report New Civic Issue Modal */}
-      <GlassModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="📢 Report Civic Issue" size="lg">
+      <GlassModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Report Civic Issue" size="lg">
         <form onSubmit={handleSubmitReport} className="flex flex-col gap-4">
           {/* Step Progress Bar */}
           <div className="flex items-center justify-between px-2 mb-2">
@@ -647,12 +648,12 @@ export function CivicPage() {
                   value={formData.category} 
                   onChange={e => setFormData({...formData, category: e.target.value})}
                 >
-                  <option value="pothole">🛣️ Pothole / Road Surface Damage</option>
-                  <option value="broken_streetlight">💡 Broken Streetlight / Dark Spot</option>
-                  <option value="drainage">🚰 Clogged Drainage / Storm Culvert</option>
-                  <option value="water_supply">💧 Drinking Water Pipe Leakage</option>
-                  <option value="waste_management">🗑️ Garbage / Illegal Waste Dump</option>
-                  <option value="other">📋 Other Infrastructure Hazard</option>
+                  <option value="pothole">Pothole / Road Surface Damage</option>
+                  <option value="broken_streetlight">Broken Streetlight / Dark Spot</option>
+                  <option value="drainage">Clogged Drainage / Storm Culvert</option>
+                  <option value="water_supply">Drinking Water Pipe Leakage</option>
+                  <option value="waste_management">Garbage / Illegal Waste Dump</option>
+                  <option value="other">Other Infrastructure Hazard</option>
                 </GlassSelect>
 
                 <GlassSelect 
@@ -660,10 +661,10 @@ export function CivicPage() {
                   value={formData.urgency} 
                   onChange={e => setFormData({...formData, urgency: e.target.value})}
                 >
-                  <option value="critical">🔴 Critical (Immediate Hazard / Flood Threat)</option>
-                  <option value="high">🟠 High (Impacting Daily Traffic / Safety)</option>
-                  <option value="medium">🟡 Medium (Maintenance Required)</option>
-                  <option value="low">🔵 Low (Minor Cosmetic Repair)</option>
+                  <option value="critical">Critical (Immediate Hazard / Flood Threat)</option>
+                  <option value="high">High (Impacting Daily Traffic / Safety)</option>
+                  <option value="medium">Medium (Maintenance Required)</option>
+                  <option value="low">Low (Minor Cosmetic Repair)</option>
                 </GlassSelect>
               </div>
 
@@ -712,7 +713,7 @@ export function CivicPage() {
                   onClick={requestUserLocation}
                   className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-bold cursor-pointer"
                 >
-                  📍 Use Current Location
+                  Use Current Location
                 </button>
               </div>
 
@@ -823,7 +824,7 @@ export function CivicPage() {
       </GlassModal>
 
       {/* Report Details Modal */}
-      <GlassModal isOpen={!!selectedReport} onClose={() => setSelectedReport(null)} title="🔍 Report Details & Timeline" size="xl">
+      <GlassModal isOpen={!!selectedReport} onClose={() => setSelectedReport(null)} title="Report Details & Timeline" size="xl">
         {selectedReport && (
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Left Column: Photos & Details */}

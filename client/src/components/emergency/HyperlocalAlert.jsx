@@ -163,7 +163,7 @@ export default function HyperlocalAlert({ onEvacuate, safeZones }) {
         <div className="flex items-center gap-2 border-b border-red-500/25 pb-3">
           <AlertTriangle size={18} className="text-red-500 animate-pulse" />
           <h3 className="text-sm font-black text-red-700 dark:text-red-400 uppercase tracking-wide">
-            {t('alerts.danger_zone_title', null, '🚨 YOU ARE IN A DANGER ZONE')}
+            {t('alerts.danger_zone_title', null, 'YOU ARE IN A DANGER ZONE')}
           </h3>
         </div>
         
@@ -171,7 +171,7 @@ export default function HyperlocalAlert({ onEvacuate, safeZones }) {
           <div>Zone: <span className="font-bold text-red-700 dark:text-red-400">{zoneName}</span></div>
           <div>{t('alerts.distance_to_center', null, 'Distance to flood center:')} <span className="font-bold">{(distance ?? 0).toFixed(2)} km</span></div>
           <div className="mt-2 text-red-800 dark:text-red-200 font-bold uppercase text-[11px] bg-red-100 dark:bg-red-950/50 p-2 rounded-lg border border-red-200 dark:border-red-800/50">
-            ⚠️ {t('alerts.recommended_action_evacuate', null, 'Recommended action: EVACUATE IMMEDIATELY')}
+            {t('alerts.recommended_action_evacuate', null, 'Recommended action: EVACUATE IMMEDIATELY')}
           </div>
         </div>
 
@@ -208,7 +208,7 @@ export default function HyperlocalAlert({ onEvacuate, safeZones }) {
         <div className="flex items-center gap-2 border-b border-amber-500/25 pb-3">
           <AlertTriangle size={18} className="text-amber-500 animate-bounce" />
           <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">
-            {t('alerts.near_danger_title', null, '⚠️ YOU ARE NEAR A DANGER ZONE')}
+            {t('alerts.near_danger_title', null, 'YOU ARE NEAR A DANGER ZONE')}
           </h3>
         </div>
 
@@ -229,7 +229,7 @@ export default function HyperlocalAlert({ onEvacuate, safeZones }) {
       <div className="flex items-center gap-2 border-b border-green-500/10 pb-3">
         <ShieldCheck size={18} className="text-green-500" />
         <h3 className="text-sm font-bold text-green-700 dark:text-green-400 uppercase tracking-wide">
-          {t('alerts.safe_location_title', null, '✅ YOUR LOCATION IS SAFE')}
+          {t('alerts.safe_location_title', null, 'YOUR LOCATION IS SAFE')}
         </h3>
       </div>
       

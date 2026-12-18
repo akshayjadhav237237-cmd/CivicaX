@@ -12,6 +12,7 @@ import api from '../../services/api';
 import toast from 'react-hot-toast';
 import { GrievanceImageGallery } from './GrievanceImageGallery';
 import { mediaUrl } from '../../utils/format';
+import { CategoryIcon } from '../ui/categoryIcons';
 
 const resolveImageUrl = mediaUrl;
 
@@ -23,14 +24,6 @@ const STATUS_COLOR = {
   rejected:    'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border-red-200 dark:border-red-800/50',
 };
 
-const CAT_ICONS = { 
-  pothole: '🛣️', 
-  broken_streetlight: '💡', 
-  waste_management: '🗑️', 
-  drainage: '🚰', 
-  water_supply: '💧', 
-  other: '📋' 
-};
 
 const errorText = (err, fallback) => err?.response?.data?.error || fallback;
 
@@ -104,7 +97,7 @@ function SubmitGrievanceModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <GlassModal isOpen={isOpen} onClose={onClose} title="📋 Submit Formal Civic Grievance" size="lg">
+    <GlassModal isOpen={isOpen} onClose={onClose} title="Submit Formal Civic Grievance" size="lg">
       <div className="space-y-4">
         <p className="text-xs text-slate-600 dark:text-slate-400">
           Formal grievances are routed for government departmental budget sanction and monitored with strict SLA tracking.
@@ -120,12 +113,12 @@ function SubmitGrievanceModal({ isOpen, onClose, onSuccess }) {
               value={form.category} 
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
             >
-              <option value="pothole">🛣️ Road Resurfacing & Potholes</option>
-              <option value="broken_streetlight">💡 Streetlighting & Grid Electrification</option>
-              <option value="waste_management">🗑️ Waste Management & Sanitation</option>
-              <option value="drainage">🚰 Stormwater Drainage & Culverts</option>
-              <option value="water_supply">💧 Potable Water Pipeline & Pressure</option>
-              <option value="other">📋 Public Works & Infrastructure</option>
+              <option value="pothole">Road Resurfacing & Potholes</option>
+              <option value="broken_streetlight">Streetlighting & Grid Electrification</option>
+              <option value="waste_management">Waste Management & Sanitation</option>
+              <option value="drainage">Stormwater Drainage & Culverts</option>
+              <option value="water_supply">Potable Water Pipeline & Pressure</option>
+              <option value="other">Public Works & Infrastructure</option>
             </select>
           </div>
           <div>
@@ -231,8 +224,8 @@ function GrievanceCard({ grievance, onFeedbackSubmit }) {
   return (
     <GlassCard padding="p-5" className="border border-slate-200 dark:border-slate-800 hover:shadow-md transition-shadow">
       <div className="flex items-start gap-4">
-        <span className="text-2xl p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 flex-shrink-0">
-          {CAT_ICONS[grievance.category] || '📋'}
+        <span className="grid place-items-center p-2.5 rounded-2xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 flex-shrink-0">
+          <CategoryIcon category={grievance.category} className="h-6 w-6" />
         </span>
 
         <div className="flex-1 min-w-0">
@@ -343,7 +336,7 @@ function GrievanceCard({ grievance, onFeedbackSubmit }) {
       )}
 
       {/* Feedback Modal */}
-      <GlassModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} title="⭐ Rate Resolution Quality">
+      <GlassModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} title="Rate Resolution Quality">
         <div className="space-y-4">
           <p className="text-sm text-slate-700 dark:text-slate-300">
             How satisfied are you with the municipal resolution of: <br/><strong>{grievance.title}</strong>?

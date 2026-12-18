@@ -23,7 +23,6 @@ import LandslideOverlay      from '../components/emergency/LandslideOverlay';
 import { ZonePolygons }          from '../components/emergency/ZonePolygons';
 import { MapLayerControls }      from '../components/emergency/MapLayerControls';
 import { initFloodAlertNotifier } from '../services/floodAlertNotifier';
-import CCTVConfirmationPanel from '../components/emergency/CCTVConfirmationPanel';
 import HyperlocalAlert from '../components/emergency/HyperlocalAlert';
 import EvacuationRouter from '../components/evacuation/EvacuationRouter';
 
@@ -368,7 +367,7 @@ export function EmergencyPage() {
         {/* Satellite Intelligence Panel */}
         <section>
           <div className="flex items-center gap-2 mb-4">
-            <Satellite size={16} className="text-indigo-500" />
+            <Satellite size={16} className="text-blue-500" />
             <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>Flood Intelligence</h2>
           </div>
           <GlassCard padding="p-5">
@@ -391,10 +390,6 @@ export function EmergencyPage() {
           )}
         </section>
 
-        {/* CCTV Confirmation Panel */}
-        <section>
-          <CCTVConfirmationPanel alertLevel={floodPrediction?.alertLevel} />
-        </section>
 
       </div>
 
@@ -412,7 +407,7 @@ export function EmergencyPage() {
               }`}
             >
               <Satellite size={13} />
-              <span>Tactical Operations Map</span>
+              <span>Flood map</span>
             </button>
             <button
               onClick={() => setViewMode('evacuation')}

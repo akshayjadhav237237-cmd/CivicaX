@@ -175,9 +175,9 @@ export function DamageAssessmentPage() {
         <div className="glass-card p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-[11px] font-bold uppercase">
             <span>Deployed Battalions</span>
-            <ShieldAlert size={15} className="text-purple-500" />
+            <ShieldAlert size={15} className="text-blue-500" />
           </div>
-          <div className="text-2xl font-black text-purple-600 font-mono mt-1">255 Rescuers</div>
+          <div className="text-2xl font-black text-blue-600 font-mono mt-1">255 Rescuers</div>
           <div className="text-[10px] text-slate-500 mt-0.5">NDRF 8th Bn + SDRF Teams</div>
         </div>
 

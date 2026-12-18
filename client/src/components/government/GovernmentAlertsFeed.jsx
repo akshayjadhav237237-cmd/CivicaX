@@ -68,13 +68,13 @@ export function GovernmentAlertsFeed({ onDispatch }) {
       {/* EONET always-on banner */}
       <div className="glass-card p-3 flex items-center gap-2 bg-green-50/60 border-green-200">
         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"/>
-        <p className="text-xs text-green-700 font-medium">🛰️ NASA EONET live feed active — updates every 15 min (no API key required)</p>
+        <p className="text-xs text-green-700 font-medium">NASA EONET live feed active — updates every 15 min (no API key required)</p>
       </div>
 
       {/* FIRMS unconfigured notice */}
       {!firmsConfigured && (
         <div className="glass-card p-3 bg-amber-50/60 border-amber-200">
-          <p className="text-xs text-amber-700 font-medium">🔥 NASA FIRMS fire data requires a free key — set NASA_FIRMS_MAP_KEY in .env to enable</p>
+          <p className="text-xs text-amber-700 font-medium">NASA FIRMS fire data requires a free key — set NASA_FIRMS_MAP_KEY in .env to enable</p>
           <a href="https://firms.modaps.eosdis.nasa.gov/api/map_key/" target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">Register free API key →</a>
         </div>
       )}
@@ -129,8 +129,8 @@ export function GovernmentAlertsFeed({ onDispatch }) {
                   </div>
                   <p className="text-xs text-slate-500">
                     {event.latitude && event.longitude
-                      ? `📍 ${event.latitude.toFixed(3)}°N, ${event.longitude.toFixed(3)}°E`
-                      : '📍 Location not specified'}
+                      ? `${event.latitude.toFixed(3)}°N, ${event.longitude.toFixed(3)}°E`
+                      : 'Location not specified'}
                     {' · '}
                     {new Date(event.detectedAt).toLocaleDateString('en-IN', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}
                   </p>

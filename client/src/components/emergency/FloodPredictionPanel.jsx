@@ -1,3 +1,4 @@
+import { Loader2, Ambulance, Bus, CloudRain, Droplets, Gauge, MapPin, Package, Ship, Users, Waves } from 'lucide-react';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { GlassCard } from '../ui/GlassCard';
 import { useTranslation } from '../../i18n';
@@ -35,10 +36,10 @@ function ProgressBar({ percent, colorClass }) {
   );
 }
 
-function DataRow({ icon, label, children }) {
+function DataRow({ icon: Icon, label, children }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="text-base leading-none mt-0.5">{icon}</span>
+      <span className="mt-0.5 text-slate-500 dark:text-slate-400">{Icon && <Icon className="h-4 w-4" aria-hidden="true" />}</span>
       <div className="flex-1 min-w-0">
         <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{label}</p>
         <div className="font-bold text-sm text-slate-800 dark:text-slate-100 leading-snug">{children}</div>
@@ -65,7 +66,7 @@ function LoadingSkeleton({ message }) {
     <GlassCard padding="p-5" className="flex flex-col gap-4">
       {message && (
         <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 font-semibold animate-pulse mb-1">
-          <span className="text-base">🛰️</span>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           <span>{message}</span>
         </div>
       )}
@@ -258,7 +259,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
               disabled={loading}
               className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 min-h-9 px-3 rounded-lg transition duration-200 flex items-center gap-1 disabled:opacity-50"
             >
-              🔄 {loading ? 'Running...' : 'Refresh'}
+              {loading ? 'Running...' : 'Refresh'}
             </button>
             <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full capitalize ${badgeCls}`}>
               {alertLevel ?? 'red'}
@@ -276,7 +277,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
               </span>
-              <span className="text-green-600 font-medium">Live Telemetry</span>
+              <span className="text-green-600 font-medium">Live data</span>
             </span>
           )}
         </div>
@@ -284,7 +285,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
 
       {/* ── Rainfall ── */}
       {rainfall && (
-        <DataRow icon="🌧" label={t("metrics.rainfall", null, "Rainfall")}>
+        <DataRow icon={CloudRain} label={t("metrics.rainfall", null, "Rainfall")}>
           {rainfall?.current != null ? `${rainfall.current.toFixed(1)} mm/hr current` : '44.2 mm/hr current'}
           &nbsp;|&nbsp;
           {rainfall?.forecast24h != null ? `${rainfall.forecast24h.toFixed(1)} mm 24h forecast` : '148.0 mm 24h forecast'}
@@ -293,7 +294,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
 
       {/* ── Soil Saturation ── */}
       {soilMoisture && soilPercent != null && (
-        <DataRow icon="💧" label={t("metrics.soil_saturation", null, "Soil Saturation")}>
+        <DataRow icon={Droplets} label={t("metrics.soil_saturation", null, "Soil Saturation")}>
           {soilPercent}% ({soilMoisture.source || 'soil moisture'})
           <ProgressBar percent={soilPercent} colorClass={soilBarColor} />
         </DataRow>
@@ -301,14 +302,14 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
 
       {/* ── River Velocity ── */}
       {riverStatus && (
-        <DataRow icon="🌊" label={t("metrics.flow_velocity", null, "River Velocity")}>
+        <DataRow icon={Waves} label={t("metrics.flow_velocity", null, "River Velocity")}>
           {riverStatus.velocityMs ?? 3.12} m/s ({riverStatus.velocityKmh ?? 11.2} km/h)
         </DataRow>
       )}
 
       {/* ── River Capacity ── */}
       {riverStatus && (
-        <DataRow icon="⚡" label={t("metrics.river_capacity", null, "River Capacity")}>
+        <DataRow icon={Gauge} label={t("metrics.river_capacity", null, "River Capacity")}>
           {capacityPercent}%
           <ProgressBar percent={capacityPercent} colorClass={capacityBarColor} />
         </DataRow>
@@ -316,7 +317,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
 
       {/* ── Overflow ── */}
       {riverStatus && (
-        <DataRow icon="📍" label="Overflow">
+        <DataRow icon={MapPin} label="Overflow">
           {riverStatus.isOverflowing ? (
             <span className="inline-block px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 border border-red-300 font-semibold">
               YES — CRITICAL DISCHARGE ({riverStatus.dischargeM3s ?? 420} m³/s)
@@ -340,7 +341,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
 
       {/* ── Population at risk (only if overflowing) ── */}
       {riverStatus?.isOverflowing && (
-        <DataRow icon="👥" label="Population at Risk">
+        <DataRow icon={Users} label="Population at Risk">
           {(populationAtRisk || 4200).toLocaleString()} persons in downstream path
         </DataRow>
       )}
@@ -370,16 +371,16 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
         <>
           <SectionDivider title="Emergency Resources Mobilized" />
           <div className="grid grid-cols-2 gap-y-2 gap-x-4">
-            <DataRow icon="🚤" label="Rescue Boats">
+            <DataRow icon={Ship} label="Rescue Boats">
               {resourcesNeeded.rescueBoats || 6}
             </DataRow>
-            <DataRow icon="🚑" label="Ambulances">
+            <DataRow icon={Ambulance} label="Ambulances">
               {resourcesNeeded.ambulances || 4}
             </DataRow>
-            <DataRow icon="📦" label="Relief Kits">
+            <DataRow icon={Package} label="Relief Kits">
               {(resourcesNeeded.reliefKits || 12600).toLocaleString()}
             </DataRow>
-            <DataRow icon="🚌" label="Evacuation Buses">
+            <DataRow icon={Bus} label="Evacuation Buses">
               {resourcesNeeded.evacuationBuses || 8}
             </DataRow>
           </div>

@@ -14,7 +14,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from '../i18n';
-import { RefreshCw, CloudRain, Droplets, Mountain, Clock, Satellite } from 'lucide-react';
+import { RefreshCw, CloudRain, Droplets, Mountain, Clock, Satellite, Waves } from 'lucide-react';
 import { FloodRiskGauge } from './FloodRiskGauge';
 import { useRiskStore } from '../stores/riskStore';
 
@@ -165,9 +165,9 @@ export function FloodRiskPanel({ socket }) {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Satellite size={14} color="#6366f1" />
+          <Satellite size={14} color="#4C8DFF" />
           <span style={{ fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Mandakini Basin Intelligence
+            Mandakini basin now
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -199,7 +199,7 @@ export function FloodRiskPanel({ socket }) {
           display: 'flex', alignItems: 'center', gap: 8,
           animation: 'pulse 2s infinite',
         }}>
-          <span style={{ fontSize: 16 }}>🌊</span>
+          <Waves size={16} color="#dc2626" aria-hidden="true" />
           <span style={{ fontSize: 11, fontWeight: 700, color: '#dc2626' }}>
             OVERFLOW DETECTED — Street-level flood data available on map
           </span>
@@ -238,7 +238,7 @@ export function FloodRiskPanel({ socket }) {
           label="24h Fore."
           value={forecast24h?.toFixed(0)}
           unit="mm"
-          color="#8b5cf6"
+          color="#0EA5E9"
           sub={forecast24h == null ? 'No data' : 'Open-Meteo'}
         />
         <StatCard

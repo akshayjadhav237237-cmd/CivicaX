@@ -39,7 +39,7 @@ export function SatelliteImageryPanel({ className = '' }) {
    */
   const handleExportBriefing = useCallback(() => {
     setIsExporting(true);
-    const toastId = toast.loading('Synthesizing NASA GIBS Satellite Briefing card...');
+    const toastId = toast.loading('Preparing the satellite image card…');
 
     try {
       // Create offscreen canvas for high-resolution 1200x675 export card
@@ -151,7 +151,7 @@ export function SatelliteImageryPanel({ className = '' }) {
       ctx.fillText('1. Riverbed Inundation Expansion: Significant flood water signal detected across Mandakini / Alaknanda drainage.', 75, 470);
       ctx.fillText('2. False Color Verification: Bands 7-2-1 confirm deep SWIR absorption indicating submerged alluvial sandbars and bank erosion.', 75, 500);
       ctx.fillText('3. Municipal Advisory: Maintain high readiness at low-lying river ghats and bridges; automated early warning triggered.', 75, 530);
-      ctx.fillText(`4. Ground Stations Active: ${activePreset.keyStations?.length || 3} critical telemetry sensors streaming live water level gauges.`, 75, 560);
+      ctx.fillText(`4. Ground Stations Active: ${activePreset.keyStations?.length || 3} river gauges streaming live water level gauges.`, 75, 560);
 
       // Footer
       ctx.fillStyle = '#64748B';
@@ -178,7 +178,7 @@ export function SatelliteImageryPanel({ className = '' }) {
   return (
     <div className={`space-y-6 font-sans ${className}`}>
       {/* ─── Hero Header & Mission Bar ────────────────────────────── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-blue-900/15 via-indigo-900/10 to-slate-900/20 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-slate-900/50 border border-slate-200/80 dark:border-slate-800 backdrop-blur-md">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-blue-900/15 via-blue-900/10 to-slate-900/20 dark:from-blue-950/40 dark:via-blue-950/30 dark:to-slate-900/50 border border-slate-200/80 dark:border-slate-800 backdrop-blur-md">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="p-1.5 rounded-lg bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20">
@@ -226,7 +226,7 @@ export function SatelliteImageryPanel({ className = '' }) {
             className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white border border-slate-700 dark:border-blue-500 shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Download size={14} className={isExporting ? 'animate-bounce' : ''} />
-            <span>{isExporting ? 'Synthesizing...' : 'Export Briefing'}</span>
+            <span>{isExporting ? 'Preparing…' : 'Export Briefing'}</span>
           </button>
         </div>
       </div>
@@ -305,9 +305,9 @@ export function SatelliteImageryPanel({ className = '' }) {
         <div className="p-4 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
             <span className="text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5">
-              <CloudRain size={13} className="text-indigo-500" /> Cloud Cover Estimate
+              <CloudRain size={13} className="text-blue-500" /> Cloud Cover Estimate
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
               {activePreset.cloudEstimate}
             </span>
           </div>
@@ -347,7 +347,7 @@ export function SatelliteImageryPanel({ className = '' }) {
             </span>
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-white">
-                Emergency Hydrology Intelligence & Inundation Analysis
+                What the images show
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Scientific interpretation guidelines for {activePreset.name} and the Mandakini-Ganges system
@@ -391,10 +391,10 @@ export function SatelliteImageryPanel({ className = '' }) {
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
                 <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <CheckCircle2 size={14} className="text-amber-500" />
-                  EOC Tactical Decision Support
+                  How a control room can use this
                 </span>
                 <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  CivicaX ties satellite telemetry to street-level flood depth and automated evacuation alerts. When MODIS detects surge corridors, downstream alerts at Rishikesh ghats and Haridwar barrages are dispatched hours ahead of the physical flood crest.
+                  CivicaX links satellite images to street-level flood depth and automated evacuation alerts. When MODIS detects surge corridors, downstream alerts at Rishikesh ghats and Haridwar barrages are dispatched hours ahead of the physical flood crest.
                 </p>
               </div>
             </div>

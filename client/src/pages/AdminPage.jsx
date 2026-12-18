@@ -81,7 +81,7 @@ export function AdminPage() {
     <div className="flex flex-col gap-6 max-w-6xl mx-auto w-full">
       <div>
         <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2 flex items-center gap-3" style={{ fontFamily: 'var(--font-heading)' }}>
-          <ShieldAlert className="text-purple-600 dark:text-purple-400" /> Platform Administration
+          <ShieldAlert className="text-blue-600 dark:text-blue-400" /> Platform Administration
         </h1>
         <p className="text-slate-600 dark:text-slate-400">User management, official whitelisting, and system health monitoring.</p>
       </div>
@@ -90,7 +90,7 @@ export function AdminPage() {
         <div className="glass-card p-3 bg-red-50/80 dark:bg-red-950/30 border-red-300 dark:border-red-800/50 flex items-center gap-3">
           <Activity size={18} className="text-red-600 dark:text-red-400 flex-shrink-0"/>
           <p className="text-sm text-red-700 dark:text-red-300 font-semibold">
-            ⚠️ {failingFeatures} feature{failingFeatures !== 1 ? 's are' : ' is'} currently failing
+            {failingFeatures} feature{failingFeatures !== 1 ? 's are' : ' is'} currently failing
           </p>
           <button onClick={() => setActiveTab('features')} className="ml-auto text-xs text-red-600 dark:text-red-400 underline font-semibold cursor-pointer">View →</button>
         </div>
@@ -105,7 +105,7 @@ export function AdminPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-purple-600 text-white shadow-sm'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60'
               }`}
             >
@@ -141,7 +141,7 @@ export function AdminPage() {
               onChange={(e) => setUserQuery(e.target.value)}
               aria-label="Search users"
               placeholder="Search users..."
-              className="w-full pl-9 pr-4 py-2 rounded-lg bg-white/60 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-purple-400 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full pl-9 pr-4 py-2 rounded-lg bg-white/60 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-blue-400 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
         </GlassCard>

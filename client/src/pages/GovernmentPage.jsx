@@ -25,6 +25,7 @@ import { SituationBriefingPanel } from '../components/government/SituationBriefi
 import { DamSafetyPanel } from '../components/government/DamSafetyPanel';
 import { GovernmentSituationMap } from '../components/government/GovernmentSituationMap';
 import { SatelliteImageryPanel } from '../components/satellite/SatelliteImageryPanel';
+import { ServiceIcon } from '../components/ui/categoryIcons';
 
 
 const STATUS_BADGE = {
@@ -33,7 +34,6 @@ const STATUS_BADGE = {
   on_scene:   'bg-orange-100 text-orange-700',
   completed:  'bg-green-100 text-green-700',
 };
-const SVC_EMOJI = { ambulance:'🚑', police:'🚓', fire:'🚒', rescue:'🛟', medical:'💊', flood_rescue:'⛵' };
 const STATUS_STEPS = ['dispatched', 'en_route', 'on_scene', 'completed'];
 
 function DispatchesPanel({ dispatches, loading, onNewDispatch, onStatusUpdate }) {
@@ -49,7 +49,7 @@ function DispatchesPanel({ dispatches, loading, onNewDispatch, onStatusUpdate })
       {!loading && dispatches.length === 0 && <p className="text-slate-400 text-sm text-center py-6">No dispatches yet</p>}
       {dispatches.map(d => (
         <div key={d.id} className="glass-card p-3 flex items-center gap-3">
-          <span className="text-xl">{SVC_EMOJI[d.serviceType]||'🚨'}</span>
+          <span className="text-slate-500 dark:text-slate-400"><ServiceIcon type={d.serviceType} /></span>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-slate-800 capitalize">{(d?.serviceType || 'service').replace(/_/g,' ')} × {d?.quantity || 1}</p>
             <p className="text-xs text-slate-500">{d.destinationLabel || `${d.destinationLat?.toFixed(3)}, ${d.destinationLng?.toFixed(3)}`}</p>
@@ -235,11 +235,11 @@ export function GovernmentPage() {
     }
   };
 
-  if (isLoading) return <div className="p-8 text-center text-slate-500">Loading Command Center...</div>;
+  if (isLoading) return <div className="p-8 text-center text-slate-500">Loading the control room…</div>;
 
   const TABS = [
     { id: 'situation',  label: 'Situation',         icon: Building2 },
-    { id: 'satellite',  label: 'Satellite Feed',    icon: Satellite },
+    { id: 'satellite',  label: 'Satellite',         icon: Satellite },
     { id: 'grievances', label: 'Grievance Review',  icon: ClipboardList },
     { id: 'dispatches', label: 'Dispatches',        icon: Truck },
   ];
@@ -250,16 +250,16 @@ export function GovernmentPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center gap-3" style={{ fontFamily: 'var(--font-heading)' }}>
-            <Building2 className="text-blue-600" /> Command Center
+            <Building2 className="text-blue-600" /> Control room
           </h1>
-          <p className="text-slate-600">Unified dashboard for crisis management, resource allocation, and auditing.</p>
+          <p className="text-slate-600">Alerts, dispatch, complaints and the audit log in one place.</p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
           {isGov && (<>
           <GlassButton variant="ghost" onClick={() => handleDispatch()} className="flex-1 sm:flex-none whitespace-nowrap">
             <Truck size={16}/> Dispatch
           </GlassButton>
-          <GlassButton variant="danger" onClick={() => setIsAlertModalOpen(true)} className="animate-pulse shadow-lg shadow-red-500/20 flex-1 sm:flex-none whitespace-nowrap">
+          <GlassButton variant="danger" onClick={() => setIsAlertModalOpen(true)} className="shadow-lg shadow-red-500/20 flex-1 sm:flex-none whitespace-nowrap">
             <Activity size={18} /> Broadcast Alert
           </GlassButton>
           </>)}
@@ -269,7 +269,7 @@ export function GovernmentPage() {
       {/* Nav Tabs */}
       <div className="flex gap-1 glass-card p-1.5 w-fit flex-wrap">
         {[
-          { id: 'overview',   label: 'Overview & Operations', icon: LayoutDashboard },
+          { id: 'overview',   label: 'Overview', icon: LayoutDashboard },
           { id: 'map',        label: 'Situation Map',         icon: MapPin },
           { id: 'grievances', label: 'Grievance Queue',       icon: ClipboardList },
           { id: 'alerts',     label: 'Broadcast Alerts',      icon: Radio },
@@ -296,7 +296,7 @@ export function GovernmentPage() {
           <SatelliteImageryPanel />
           <div className="glass-card p-5">
             <h3 className="font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-              <Satellite size={16} className="text-indigo-500" />
+              <Satellite size={16} className="text-blue-500" />
               Satellite Event Ingest & Alerts Feed
             </h3>
             <GovernmentAlertsFeed onDispatch={handleDispatch}/>
@@ -355,9 +355,9 @@ export function GovernmentPage() {
           {/* Resource Calculator */}
           <GlassCard padding="p-6">
             <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-heading)' }}>
-              <Calculator size={20} className="text-indigo-500" /> Resource Calculator
+              <Calculator size={20} className="text-blue-500" /> Resource Calculator
             </h3>
-            <p className="text-xs text-indigo-900 dark:text-indigo-200 mb-4 bg-indigo-50/80 dark:bg-indigo-950/40 p-2.5 rounded-lg border border-indigo-200 dark:border-indigo-800/50 font-medium">
+            <p className="text-xs text-blue-900 dark:text-blue-200 mb-4 bg-blue-50/80 dark:bg-blue-950/40 p-2.5 rounded-lg border border-blue-200 dark:border-blue-800/50 font-medium">
               Based on NDMA (National Disaster Management Authority) guidelines for immediate response.
             </p>
             
@@ -389,7 +389,7 @@ export function GovernmentPage() {
                   <option value="catastrophic">Catastrophic</option>
                 </GlassSelect>
               </div>
-              <GlassButton type="submit" className="w-full mt-2 bg-indigo-600 hover:bg-indigo-700 text-white">
+              <GlassButton type="submit" className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white">
                 Run NDMA Formula
               </GlassButton>
             </form>

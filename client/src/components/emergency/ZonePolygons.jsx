@@ -449,21 +449,21 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
                   </span>
                   {risk?.inputs?.currentMmHr != null && risk?.quality?.rain !== 'missing' && (
                     <span style={{ fontSize: 11, fontWeight: 700, color: '#0F172A', fontFamily: 'var(--font-mono)' }}>
-                      🌧️ {risk.inputs.currentMmHr} mm/hr
+                      {risk.inputs.currentMmHr} mm/hr
                     </span>
                   )}
                 </div>
 
-                {/* 🛣️ Street Name */}
+                {/* Street Name */}
                 <h4 style={{ fontSize: 13, fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0', lineHeight: 1.3, fontFamily: 'var(--font-heading)' }}>
-                  🛣️ {streetName}
+                  {streetName}
                 </h4>
 
                 {/* Key Metrics Grid: Inundation Depth & Velocity/Fill */}
                 <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: '6px 8px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 10, marginBottom: 8 }}>
                   <div>
                     <span style={{ color: '#64748B', display: 'block', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-                      🌊 Street Depth
+                      Street Depth
                     </span>
                     <strong style={{ color: colorMeta.color, fontSize: 13, fontFamily: 'var(--font-mono)' }}>
                       {waterDepth}
@@ -471,7 +471,7 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
                   </div>
                   <div>
                     <span style={{ color: '#64748B', display: 'block', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-                      ⚡ Flow & Fill Time
+                      Flow & Fill Time
                     </span>
                     <strong style={{ color: '#0F172A', fontSize: 11, fontFamily: 'var(--font-mono)', lineHeight: 1.2 }}>
                       {flowAndFill}
@@ -479,20 +479,20 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
                   </div>
                 </div>
 
-                {/* 🚨 Street-Specific Hazard Reason */}
+                {/* Street-Specific Hazard Reason */}
                 <div style={{ marginBottom: 6 }}>
                   <span style={{ color: '#475569', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, display: 'block', marginBottom: 2 }}>
-                    🚨 Hazard Intelligence
+                    Why this street is at risk
                   </span>
                   <p style={{ fontSize: 11, color: '#1E293B', margin: 0, lineHeight: 1.35 }}>
                     {hazardReason}
                   </p>
                 </div>
 
-                {/* 🏃 Immediate Action / Evacuation Direction */}
+                {/* Immediate Action / Evacuation Direction */}
                 <div style={{ background: activeLevel === 'red' ? '#FEF2F2' : activeLevel === 'orange' ? '#FFF7ED' : '#F0FDF4', border: `1px solid ${activeLevel === 'red' ? '#FECACA' : activeLevel === 'orange' ? '#FED7AA' : '#BBF7D0'}`, borderRadius: 6, padding: '5px 7px', marginBottom: 6 }}>
                   <span style={{ color: activeLevel === 'red' ? '#991B1B' : activeLevel === 'orange' ? '#9A3412' : '#166534', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 800, display: 'block', marginBottom: 1 }}>
-                    🏃 Immediate Action
+                    Immediate Action
                   </span>
                   <p style={{ fontSize: 10.5, color: activeLevel === 'red' ? '#7F1D1D' : activeLevel === 'orange' ? '#7C2D12' : '#14532D', margin: 0, fontWeight: 600, lineHeight: 1.3 }}>
                     {evacuationAction}
@@ -508,7 +508,7 @@ export function ZonePolygons({ zones, geojson, alertLevel: singleAlertLevel, soc
                 {/* Mandatory Evacuation Badge */}
                 {activeLevel === 'red' && (
                   <div style={{ marginTop: 6, background: '#DC2626', color: '#FFFFFF', padding: '4px 6px', borderRadius: 6, fontSize: 9.5, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--font-heading)', letterSpacing: '0.04em' }}>
-                    🚨 MANDATORY EVACUATION IN EFFECT
+                    MANDATORY EVACUATION IN EFFECT
                   </div>
                 )}
               </div>

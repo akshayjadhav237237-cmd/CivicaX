@@ -76,7 +76,7 @@ export function Story() {
 const PILLARS = [
   {
     icon: Siren, color: 'rgba(239,68,68,0.12)', accent: '#F87171', title: 'Emergency response & hydrology',
-    body: 'Tactical map with live flood depth per street, SOS beacons from people in danger, road closures that keep rescue vehicles off submerged routes, and evacuation routing to high ground.',
+    body: 'A map with live flood depth on each street, SOS beacons from people in danger, road closures that keep rescue vehicles off submerged routes, and evacuation routing to high ground.',
     tags: ['Flood map', 'SOS', 'Road closures', 'Evacuation'], span: 'lg:col-span-7',
   },
   {
@@ -281,7 +281,7 @@ export function LandingFooter() {
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />
-          <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-lp-faint">Hyperlocal flood intelligence and civic response for the Kedarnath–Mandakini valley, Uttarakhand.</p>
+          <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-lp-faint">Street-level flood warnings and civic help for the Kedarnath–Mandakini valley, Uttarakhand.</p>
         </div>
         {[
           ['Product', [['#engine', 'Flood engine'], ['#how', 'How it works'], ['#platform', 'Platform'], ['#roles', 'Roles']]],

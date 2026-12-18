@@ -35,9 +35,9 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    id: 'command', label: 'Command',
+    id: 'command', label: 'Government',
     items: [
-      { key: 'nav.government', label: 'Command center', path: '/government', icon: Building2, roles: ['government', 'admin', 'department_op'] },
+      { key: 'nav.government', label: 'Control room', path: '/government', icon: Building2, roles: ['government', 'admin', 'department_op'] },
       { key: 'nav.admin', label: 'Admin', path: '/admin', icon: Users, roles: ['admin'] },
     ],
   },

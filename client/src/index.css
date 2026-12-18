@@ -56,7 +56,7 @@
   color-scheme: light;
   --bg-base:        #F4F6F9;
   --bg-secondary:   #ECEFF4;
-  --bg-card:        rgba(255, 255, 255, 0.92);
+  --bg-card:        #FFFFFF;
   --bg-card-border: rgba(15, 23, 42, 0.08);
   --bg-card-subtle: rgba(15, 23, 42, 0.025);
   --bg-nav:         rgba(255, 255, 255, 0.86);
@@ -149,7 +149,7 @@
   color-scheme: dark;
   --bg-base:        #06080F;
   --bg-secondary:   #0A0E18;
-  --bg-card:        rgba(14, 19, 32, 0.78);
+  --bg-card:        #0E1320;
   --bg-card-border: rgba(148, 163, 184, 0.11);
   --bg-card-subtle: rgba(255, 255, 255, 0.025);
   --bg-nav:         rgba(6, 8, 15, 0.80);
@@ -294,8 +294,6 @@ h1 { letter-spacing: -0.035em; }
 /* ─── Glass Surface Utilities ───────────────────────────────────── */
 .glass-card {
   background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--bg-card-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
@@ -469,8 +467,6 @@ tr:hover td {
 .dark .text-red-600:not(.cx-native *)    { color: #F87171; }
 .dark .text-green-600:not(.cx-native *)  { color: #4ADE80; }
 .dark .text-yellow-600:not(.cx-native *) { color: #FBBF24; }
-.dark .text-indigo-600:not(.cx-native *) { color: #818CF8; }
-.dark .text-purple-600:not(.cx-native *) { color: #C084FC; }
 
 /* ─── Demo credentials / info box overrides ─────────────────────── */
 .dark .bg-slate-50\/50:not(.cx-native *) {

@@ -279,7 +279,7 @@ export function ProfilePage() {
       </div>
 
       {/* Delete Account Confirmation Modal */}
-      <GlassModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} title="🚨 Delete Account">
+      <GlassModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} title="Delete Account">
         <div className="space-y-4">
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             Are you absolutely sure you want to delete your account? This action is irreversible and all your reported issues/grievances will be anonymized.
