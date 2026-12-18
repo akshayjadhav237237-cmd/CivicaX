@@ -66,6 +66,8 @@ export const useAuthStore = create((set, get) => ({
     write(TOKEN_KEY, null);
     write(OFFLINE_KEY, null);
     write(HINT_KEY, null);
+    // Forget saved flood data and alerts so the next person on a shared phone starts clean
+    navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_DATA' });
     set({ user: null, accessToken: null, offline: false, isAuthenticated: false, isLoading: false });
   },
 
