@@ -40,7 +40,7 @@ export function AppLayout() {
       <Sidebar />
 
       <div className="relative flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden md:ml-[var(--sidebar-width)]">
-        <TopBar onMenuClick={() => setMenuOpen(true)} />
+        <TopBar />
         <main id="main" className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-28 sm:p-6 md:pb-8 lg:p-8">
           <motion.div
             key={location.pathname}

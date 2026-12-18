@@ -104,7 +104,7 @@ export function OfflineBanner() {
         </span>
         <div className="flex items-center gap-1.5 text-xs text-amber-200 font-medium">
           <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-          <span>Offline Mode Active (Cached Telemetry)</span>
+          <span>Offline · last saved data</span>
         </div>
         <div className="flex items-center gap-1 border-l border-white/10 pl-2">
           <a
@@ -145,15 +145,15 @@ export function OfflineBanner() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs sm:text-sm font-bold text-amber-300 tracking-wide">
-                Offline Mode Active — Operating from cached satellite telemetry
+                You're offline — showing the last saved data
               </span>
               <span className="hidden sm:inline-block text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">
                 Zero Connectivity
               </span>
             </div>
             <p className="text-[11px] text-slate-400 truncate">
-              Himalayan emergency vault running • Last satellite sync:{' '}
-              {lastSync ? new Date(lastSync).toLocaleTimeString() : 'Current Session'}
+              Saved {lastSync ? new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'this session'}
+              {' '}· emergency calls still work
             </p>
           </div>
         </div>
@@ -161,10 +161,10 @@ export function OfflineBanner() {
         {/* Right: Instant Emergency Contacts & Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           {/* Direct dial emergency chips */}
-          <div className="hidden lg:flex items-center gap-1.5 text-xs">
+          <div className="order-last flex w-full flex-wrap items-center gap-1.5 text-xs lg:order-none lg:w-auto">
             <a
               href="tel:1078"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-600/90 hover:bg-red-500 text-white font-semibold text-xs transition-colors shadow-sm"
+              className="flex min-h-9 items-center gap-1 px-2.5 py-1 rounded-md bg-red-600/90 hover:bg-red-500 text-white font-semibold text-xs transition-colors shadow-sm"
               title="NDRF Flood & Glacial Rescue Helpline"
             >
               <PhoneCall className="w-3 h-3" />
@@ -172,7 +172,7 @@ export function OfflineBanner() {
             </a>
             <a
               href="tel:1070"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600/90 hover:bg-amber-500 text-white font-semibold text-xs transition-colors shadow-sm"
+              className="flex min-h-9 items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600/90 hover:bg-amber-500 text-white font-semibold text-xs transition-colors shadow-sm"
               title="SDRF Uttarakhand Mountain Search Helpline"
             >
               <PhoneCall className="w-3 h-3" />
@@ -180,7 +180,7 @@ export function OfflineBanner() {
             </a>
             <a
               href="tel:108"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow-sm"
+              className="flex min-h-9 items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow-sm"
               title="Uttarakhand Medical Emergency & Ambulance"
             >
               <PhoneCall className="w-3 h-3" />
@@ -188,7 +188,7 @@ export function OfflineBanner() {
             </a>
             <a
               href="tel:112"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-600/90 hover:bg-blue-500 text-white font-semibold text-xs transition-colors shadow-sm"
+              className="flex min-h-9 items-center gap-1 px-2.5 py-1 rounded-md bg-blue-600/90 hover:bg-blue-500 text-white font-semibold text-xs transition-colors shadow-sm"
               title="Integrated Emergency Police Command"
             >
               <PhoneCall className="w-3 h-3" />
@@ -199,7 +199,7 @@ export function OfflineBanner() {
           {/* Toggle survival protocols */}
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800/80 hover:bg-slate-700/80 text-amber-200 border border-amber-500/30 transition-colors"
+            className="flex min-h-9 items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800/80 hover:bg-slate-700/80 text-amber-200 border border-amber-500/30 transition-colors"
             title="Toggle Flash Flood Survival & High-Ground Shelters"
           >
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
@@ -211,7 +211,7 @@ export function OfflineBanner() {
           {/* Minimize button */}
           <button
             onClick={() => setIsMinimized(true)}
-            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
+            className="grid h-9 w-9 place-items-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
             title="Minimize to Compact Status Pill"
             aria-label="Minimize offline banner"
           >

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, Polyline } from 'react-leaflet';
 import L from 'leaflet';
-import { ShieldAlert, AlertTriangle, Crosshair, MapPin, Truck, HelpCircle, Activity } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, Crosshair, MapPin, Truck, HelpCircle, Activity, ChevronDown } from 'lucide-react';
 import api from '../../services/api';
 import FloodStreetOverlay from '../emergency/FloodStreetOverlay';
 import LandslideOverlay from '../emergency/LandslideOverlay';
@@ -51,6 +51,7 @@ const closureIcon = L.divIcon({
 export function GovernmentSituationMap({ socket }) {
   const defaultCenter = [30.735, 79.067]; // Kedarnath Centroid
   
+  const [showLayers, setShowLayers] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 640px)').matches);
   const [layers, setLayers] = useState({
     floodStreets: true,
     landslideRisk: true,
@@ -246,24 +247,32 @@ export function GovernmentSituationMap({ socket }) {
         ))}
       </MapContainer>
 
-      {/* Floating Layer Toggle Panel */}
-      <div className="absolute top-4 right-4 z-[999] bg-white/80 dark:bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-slate-200/30 dark:border-slate-800/40 shadow-xl max-w-[200px]">
-        <h4 className="font-bold text-xs text-slate-700 dark:text-slate-200 mb-2.5 flex items-center gap-1.5 border-b border-slate-200/20 pb-1.5 uppercase tracking-wider">
-          <Crosshair size={12} /> Command Overlays
-        </h4>
-        <div className="space-y-1.5">
-          {Object.entries(layers).map(([key, val]) => (
-            <label key={key} className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors">
-              <input
-                type="checkbox"
-                checked={val}
-                onChange={() => setLayers(prev => ({ ...prev, [key]: !prev[key] }))}
-                className="w-3.5 h-3.5 text-blue-600 border-slate-300 rounded focus:ring-blue-500 focus:ring-0"
-              />
-              <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
-            </label>
-          ))}
-        </div>
+      {/* Floating layer panel: open on wide screens, folded into a button on phones so the map stays visible */}
+      <div className="absolute top-4 right-4 z-[999] bg-white/80 dark:bg-slate-900/90 backdrop-blur-md rounded-xl border border-slate-200/30 dark:border-slate-800/40 shadow-xl max-w-[200px]">
+        <button
+          type="button"
+          onClick={() => setShowLayers((v) => !v)}
+          aria-expanded={showLayers}
+          className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 font-bold text-xs text-slate-700 dark:text-slate-200 uppercase tracking-wider"
+        >
+          <Crosshair size={12} /> {showLayers ? 'Command Overlays' : 'Layers'}
+          <ChevronDown size={14} className={`ml-auto transition-transform ${showLayers ? 'rotate-180' : ''}`} />
+        </button>
+        {showLayers && (
+          <div className="space-y-1 border-t border-slate-200/20 px-4 pb-3 pt-2">
+            {Object.entries(layers).map(([key, val]) => (
+              <label key={key} className="flex min-h-7 items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors">
+                <input
+                  type="checkbox"
+                  checked={val}
+                  onChange={() => setLayers(prev => ({ ...prev, [key]: !prev[key] }))}
+                  className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 focus:ring-0"
+                />
+                <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
+              </label>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -163,10 +163,23 @@ export function FieldOpsPage() {
                         <GlassBadge level={s.status === 'active' ? 'critical' : 'watch'} label={s.status === 'active' ? 'New' : 'Responding'} />
                       </div>
                       <p className="mt-1 text-sm" style={{ color: 'var(--text-primary)' }}>{s.message}</p>
-                      <div className="mt-1 flex flex-wrap gap-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                        <span>{timeAgo(s.createdAt)}</span>
-                        <a href={mapLink(s.latitude, s.longitude)} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-semibold underline"><Navigation size={12} /> {Number(s.latitude).toFixed(4)}, {Number(s.longitude).toFixed(4)}</a>
-                        {s.phone && <a href={`tel:${s.phone}`} className="flex items-center gap-1 font-semibold underline"><Phone size={12} /> {s.phone}</a>}
+                      <div className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        {timeAgo(s.createdAt)} · {Number(s.latitude).toFixed(4)}, {Number(s.longitude).toFixed(4)}
+                      </div>
+                      {/* Big enough to hit with a wet thumb in the field */}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <a href={mapLink(s.latitude, s.longitude)} target="_blank" rel="noreferrer"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold"
+                          style={{ borderColor: 'var(--bg-card-border)', color: 'var(--text-primary)' }}>
+                          <Navigation size={14} /> Navigate
+                        </a>
+                        {s.phone && (
+                          <a href={`tel:${s.phone}`} aria-label={`Call ${s.phone}`}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold"
+                            style={{ borderColor: 'var(--bg-card-border)', color: 'var(--text-primary)' }}>
+                            <Phone size={14} /> Call {s.phone}
+                          </a>
+                        )}
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -212,7 +225,7 @@ export function FieldOpsPage() {
                   <div className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {(v.skills || []).map((s) => s.replace(/_/g, ' ')).join(', ')} · {v.availability === 'immediate' ? 'available now' : `within ${v.availability}`}{v.vehicle === 'yes' ? ' · has vehicle' : ''}
                   </div>
-                  {v.phone && <a href={`tel:${v.phone}`} className="mt-1 inline-block text-xs font-semibold underline" style={{ color: 'var(--text-primary)' }}>{v.phone}</a>}
+                  {v.phone && <a href={`tel:${v.phone}`} className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-semibold underline" style={{ color: 'var(--text-primary)' }}><Phone size={12} /> {v.phone}</a>}
                 </div>
                 <GlassButton size="sm" variant={v.status === 'deployed' ? 'secondary' : 'primary'} disabled={busy === `vol-${v.id}`} onClick={() => deploy(v)}>
                   {v.status === 'deployed' ? 'Stand down' : 'Deploy'}
