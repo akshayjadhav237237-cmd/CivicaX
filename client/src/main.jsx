@@ -4,52 +4,19 @@ import 'leaflet/dist/leaflet.css';
 import './index.css';
 import App from './App.jsx';
 
-// Register Service Worker for PWA and Mountain Valley Offline Resilience
-// The service worker caches root-relative URLs, so only register it when served from '/'
-if ('serviceWorker' in navigator && import.meta.env.BASE_URL === '/') {
+// Offline support: the service worker saves the app and the latest flood data, so it keeps working
+// when the signal drops. Production only (it would serve stale files during development).
+// BASE_URL is "/" locally and "/CivicaX/" on GitHub Pages.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
+    const base = import.meta.env.BASE_URL;
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
+      .register(`${base}sw.js`, { scope: base })
       .then((registration) => {
-        console.log('[CivicaX PWA] Service worker registered successfully. Scope:', registration.scope);
-
-        // Check for service worker updates
-        registration.addEventListener('updatefound', () => {
-          const installingWorker = registration.installing;
-          if (installingWorker) {
-            installingWorker.addEventListener('statechange', () => {
-              if (installingWorker.state === 'installed') {
-                if (navigator.serviceWorker.controller) {
-                  console.log('[CivicaX PWA] New emergency assets ready. Stale-while-revalidate operational.');
-                } else {
-                  console.log('[CivicaX PWA] Critical offline emergency shell cached.');
-                }
-              }
-            });
-          }
-        });
-
-        // Periodic background update check (every 30 minutes when online)
-        setInterval(() => {
-          if (navigator.onLine) {
-            registration.update().catch((err) => {
-              console.warn('[CivicaX PWA] Periodic update check bypassed:', err.message);
-            });
-          }
-        }, 30 * 60 * 1000);
+        // Pick up a new deploy within 30 minutes on a long-open tab
+        setInterval(() => { if (navigator.onLine) registration.update().catch(() => {}); }, 30 * 60 * 1000);
       })
-      .catch((error) => {
-        console.warn('[CivicaX PWA] Service worker registration failed or bypassed:', error);
-      });
-
-    // Handle seamless controller updates
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) {
-        refreshing = true;
-        console.log('[CivicaX PWA] Controller activated. Live offline cache updated.');
-      }
-    });
+      .catch((error) => console.warn('[CivicaX] Offline support unavailable:', error.message));
   });
 }
 
