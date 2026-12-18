@@ -20,7 +20,6 @@ import {
   Activity
 } from 'lucide-react';
 import { NDMAReportBuilder } from '../components/reports/NDMAReportBuilder';
-import { useAuth } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
 
 // Incident Archive & Active Incidents Roster
@@ -95,17 +94,11 @@ const HISTORICAL_SITREPS = [
 ];
 
 export function DamageAssessmentPage() {
-  const { user } = useAuth();
   const [selectedIncidentId, setSelectedIncidentId] = useState('NDMA-UK-RUD-2026-FL08');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const [severityFilter, setSeverityFilter] = useState('ALL');
 
   const activeIncident = ACTIVE_INCIDENTS.find(inc => inc.id === selectedIncidentId) || ACTIVE_INCIDENTS[0];
 
-  const filteredIncidents = ACTIVE_INCIDENTS.filter(inc => {
-    if (severityFilter === 'ALL') return true;
-    return inc.severity === severityFilter;
-  });
 
   const handleIncidentSelect = (id) => {
     setSelectedIncidentId(id);

@@ -237,6 +237,8 @@ function SplitClipController({ eventLayerRef, sliderPos, mode }) {
     if (!container) return;
 
     if (mode !== 'split') {
+      // Leaflet owns this DOM node; clipping it directly is the intended use of the ref
+      // eslint-disable-next-line react-hooks/immutability
       container.style.clipPath = '';
       container.style.clip = '';
       return;
@@ -287,7 +289,6 @@ export function ModisCompareMap({
   initialEventDate = '2023-08-14',
   className = '',
   height = '580px',
-  onExportBriefing
 }) {
   const { isDark } = useThemeStore();
   const mapContainerRef = useRef(null);
@@ -315,6 +316,8 @@ export function ModisCompareMap({
   // Sync external preset changes
   useEffect(() => {
     if (selectedPreset && COORDINATE_PRESETS[selectedPreset]) {
+      // Follow a preset chosen outside the map; the map can still change it locally
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActivePresetKey(selectedPreset);
     }
   }, [selectedPreset]);

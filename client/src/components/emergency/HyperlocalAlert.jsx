@@ -111,11 +111,15 @@ export default function HyperlocalAlert({ onEvacuate, safeZones }) {
   };
 
   useEffect(() => {
+    // Ask for the location once on mount; the loading flag it sets is the point
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     requestLocation();
   }, []);
 
   useEffect(() => {
     if (coords) {
+      // Fetches zone status; state is only set after the request resolves
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       checkStatus();
       const interval = setInterval(checkStatus, 120000); // update every 2 minutes
       return () => clearInterval(interval);
