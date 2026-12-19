@@ -158,7 +158,7 @@ function SubmitGrievanceModal({ isOpen, onClose, onSuccess }) {
           </label>
           <input 
             className="glass-input w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700" 
-            placeholder="e.g. Sector 7 Junction, MG Road, Ward 12" 
+            placeholder="e.g. Main bazaar, Guptkashi, Ward 3" 
             value={form.address} 
             onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
           />

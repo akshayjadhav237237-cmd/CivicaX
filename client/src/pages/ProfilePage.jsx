@@ -213,7 +213,7 @@ export function ProfilePage() {
               <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 p-4 rounded-xl mt-4 flex items-start gap-3">
                 <CheckCircle size={20} className="text-blue-500 shrink-0 mt-0.5" />
                 <p className="text-sm text-blue-800 dark:text-blue-200 leading-relaxed font-medium">
-                  Your phone number will be used exclusively for highly critical push notifications via the NDMA emergency SMS gateway in the event of an internet blackout.
+                  We use your phone number only for urgent flood alerts by SMS, when SMS is set up for your district.
                 </p>
               </div>
 

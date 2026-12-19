@@ -48,6 +48,17 @@ const closureIcon = L.divIcon({
   iconAnchor: [12, 12]
 });
 
+const LAYER_LABELS = {
+  floodStreets: 'Flooded streets',
+  landslideRisk: 'Landslide risk',
+  zoneRisk: 'Zone alerts',
+  safeZones: 'Safe zones',
+  activeAlerts: 'Active alerts',
+  dispatchUnits: 'Teams sent',
+  sosPanic: 'SOS calls',
+  roadClosures: 'Road closures',
+};
+
 export function GovernmentSituationMap({ socket }) {
   const defaultCenter = [30.735, 79.067]; // Kedarnath Centroid
   
@@ -268,7 +279,7 @@ export function GovernmentSituationMap({ socket }) {
                   onChange={() => setLayers(prev => ({ ...prev, [key]: !prev[key] }))}
                   className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 focus:ring-0"
                 />
-                <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
+                <span>{LAYER_LABELS[key] || key}</span>
               </label>
             ))}
           </div>

@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useThemeStore } from '../../stores/themeStore';
 import { useSimulationStore } from '../../stores/simulationStore';
 import { useRiskStore, riskMeta } from '../../stores/riskStore';
+import { LanguageToggle } from '../ui/LanguageToggle';
 import { useTranslation } from '../../i18n';
 import { GlassDrawer } from '../ui/GlassDrawer';
 import api from '../../services/api';
@@ -159,7 +160,7 @@ function IconButton({ children, label, className = '', ...props }) {
 // On phones the bottom tab bar's "More" opens the menu, so the top bar has no menu button there.
 export function TopBar() {
   const location = useLocation();
-  const { t, language, toggleLanguage } = useTranslation();
+  const { t } = useTranslation();
   const { isDark, toggleTheme } = useThemeStore();
   const openSimulator = useSimulationStore((s) => s.openSimulator);
   const isSimulationRunning = useSimulationStore((s) => s.isRunning);
@@ -220,9 +221,7 @@ export function TopBar() {
             <Zap className="h-3.5 w-3.5" /><span className="hidden sm:inline">{isSimulationRunning ? 'Drill running' : 'Crisis drill'}</span>
           </button>
 
-          <IconButton label={language === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'} onClick={toggleLanguage}>
-            <span className="text-[12px] font-semibold">{language === 'hi' ? 'EN' : 'हिं'}</span>
-          </IconButton>
+          <LanguageToggle className="text-[var(--text-secondary)] hover:bg-[var(--hover-bg)]" />
           <IconButton label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleTheme}>
             {isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
           </IconButton>

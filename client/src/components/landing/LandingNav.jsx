@@ -6,6 +6,7 @@ import { Magnetic } from './interactive';
 import { useAuthStore } from '../../stores/authStore';
 import { Logo } from '../brand/Logo';
 import { useThemeStore } from '../../stores/themeStore';
+import { LanguageToggle } from '../ui/LanguageToggle';
 
 export { Logo } from '../brand/Logo';
 
@@ -52,6 +53,7 @@ export function LandingNav() {
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
+          <LanguageToggle className="text-lp-muted hover:bg-lp-ink/[0.06] hover:text-lp-fg" />
           <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           {isAuthenticated ? (
             <Magnetic strength={0.2}>
@@ -72,6 +74,7 @@ export function LandingNav() {
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
+          <LanguageToggle className="text-lp-muted hover:bg-lp-ink/[0.06] hover:text-lp-fg" />
           <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           <button type="button" onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full text-lp-fg" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

@@ -109,7 +109,7 @@ export function SOSButton() {
                 <CheckCircle2 size={16} /> {STATUS_COPY[latest.status]?.text || latest.status}
               </div>
               <div className="mt-1 text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
-                Sent {new Date(latest.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · {latest.people} {latest.people === 1 ? 'person' : 'people'}
+                {`Sent ${new Date(latest.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · ${latest.people === 1 ? '1 person' : `${latest.people} people`}`}
               </div>
             </div>
           )}

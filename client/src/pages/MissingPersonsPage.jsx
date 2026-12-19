@@ -159,7 +159,7 @@ export function MissingPersonsPage() {
               )}
               <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
                 <span className="flex items-center gap-1"><MapPin size={12} /> {Number(p.lastKnownLat).toFixed(3)}, {Number(p.lastKnownLng).toFixed(3)}</span>
-                <span>Reported {timeAgo(p.createdAt)} by {p.reporterRelationship}</span>
+                <span>{`Reported ${timeAgo(p.createdAt)} by ${p.reporterRelationship}`}</span>
                 <span className="flex items-center gap-1"><Phone size={12} /> {p.reporterContact}</span>
                 {p.isMine && <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Your report</span>}
               </div>

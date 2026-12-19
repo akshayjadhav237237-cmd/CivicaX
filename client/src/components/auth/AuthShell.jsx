@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { AlertCircle, Eye, EyeOff, Loader2, ArrowLeft, Check } from 'lucide-react';
 import { Logo } from '../brand/Logo';
+import { LanguageToggle } from '../ui/LanguageToggle';
 import { useLiveRisk, timeAgo } from '../landing/useLiveRisk';
 import { LEVEL_STYLE, finePointer } from '../landing/interactive';
 
@@ -79,7 +80,10 @@ export function AuthShell({ title, subtitle, children, footer, back = { to: '/',
           <Link to={back.to} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] text-slate-400 transition-colors hover:text-white">
             <ArrowLeft className="h-4 w-4" />{back.label}
           </Link>
-          <Link to="/" className="text-white lg:hidden" aria-label="CivicaX home"><Logo /></Link>
+          <div className="flex items-center gap-2">
+            <Link to="/" className="text-white lg:hidden" aria-label="CivicaX home"><Logo /></Link>
+            <LanguageToggle className="text-slate-400 hover:bg-white/[0.06] hover:text-white" />
+          </div>
         </div>
         <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>

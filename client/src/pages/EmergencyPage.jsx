@@ -60,11 +60,20 @@ function MapFitBounds({ positions }) {
   return null;
 }
 
+// Short names that fit on the map's zone chips
+const ZONE_SHORT = {
+  'Mandakini North Bank': 'North Bank',
+  'Temple Complex Plaza': 'Temple Complex',
+  'Rambara Bridge Approach': 'Rambara Bridge',
+  'Gaurikund Base Transit': 'Gaurikund Base',
+  'Sonprayag Confluence': 'Sonprayag Confluence',
+};
+
 // Quick zone selector pills — built from the live engine zones (A–E), never from fixed numbers
 function zonePills(risk) {
   return (risk?.zones || []).map((z) => ({
     id: z.legacyIds?.[0] || z.id,
-    label: `Zone ${z.code} · ${z.name.replace(/^Mandakini /, '').split(' ').slice(0, 2).join(' ')}`,
+    label: `Zone ${z.code} · ${ZONE_SHORT[z.name] || z.name.replace(/^Mandakini /, '').split(' ').slice(0, 2).join(' ')}`,
     badge: z.depthAtZoneM > 0 ? `${z.depthAtZoneM.toFixed(2)} m` : `${Math.round((z.loadRatio || 0) * 100)}% cap.`,
     level: z.level,
     coords: [z.lat, z.lng],
@@ -80,6 +89,7 @@ function MapUpdater({ center, zoom = 16.5 }) {
   }, [center, zoom, map]);
   return null;
 }
+
 
 import { useSearchParams } from 'react-router-dom';
 
@@ -379,7 +389,6 @@ export function EmergencyPage() {
         <section>
           <FloodPredictionPanel
             zoneId={selectedZoneId}
-            zoneName={selectedZoneId}
             onPredictionLoad={(pred) => setFloodPrediction(pred)}
           />
           {floodPrediction?.history?.length > 0 && (

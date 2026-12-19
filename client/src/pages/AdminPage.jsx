@@ -90,7 +90,7 @@ export function AdminPage() {
         <div className="glass-card p-3 bg-red-50/80 dark:bg-red-950/30 border-red-300 dark:border-red-800/50 flex items-center gap-3">
           <Activity size={18} className="text-red-600 dark:text-red-400 flex-shrink-0"/>
           <p className="text-sm text-red-700 dark:text-red-300 font-semibold">
-            {failingFeatures} feature{failingFeatures !== 1 ? 's are' : ' is'} currently failing
+            {failingFeatures === 1 ? '1 feature is failing' : `${failingFeatures} features are failing`}
           </p>
           <button onClick={() => setActiveTab('features')} className="ml-auto text-xs text-red-600 dark:text-red-400 underline font-semibold cursor-pointer">View →</button>
         </div>

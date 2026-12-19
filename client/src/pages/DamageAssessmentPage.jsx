@@ -68,7 +68,7 @@ const HISTORICAL_SITREPS = [
     id: 'SITREP-03',
     incidentId: 'SAMPLE-RUD-01',
     timestamp: '06 Nov 2026, 22:30 IST',
-    author: 'Col. R. K. Rawat, NDRF',
+    author: 'NDRF team commander (sample)',
     summary: 'Stage II Mandatory Evacuation order enforced for 14,200 riparian residents. 4 NDRF teams deployed.',
     classification: 'SAMPLE — training scenario, not a real event',
     status: 'Transmitted to SEOC'

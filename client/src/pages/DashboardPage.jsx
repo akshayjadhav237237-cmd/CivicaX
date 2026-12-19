@@ -129,7 +129,7 @@ function RiskHero() {
           <div className="mt-3 grid grid-cols-3 gap-2.5">
             {[
               [Gauge, 'Confidence', `${Math.round((risk.confidence ?? 0) * 100)}%`],
-              [Waves, 'Driver', risk.driver === 'hydraulic' ? 'River load' : 'Weather'],
+              [Waves, 'Main cause', risk.driver === 'hydraulic' ? 'River load' : 'Weather'],
               [Users, 'People exposed', fmt(risk.populationAtRisk)],
             ].map(([Icon, l, v]) => (
               <div key={l} className="rounded-2xl border px-3.5 py-3" style={{ borderColor: 'var(--bg-card-border)' }}>

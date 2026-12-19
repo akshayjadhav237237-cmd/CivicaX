@@ -670,7 +670,7 @@ export function CivicPage() {
 
               <GlassInput
                 label="Issue Headline / Title"
-                placeholder="e.g. Hazardous deep pothole on MG Road near flyover"
+                placeholder="e.g. Deep pothole on NH-107 near Sonprayag bridge"
                 value={formData.title}
                 onChange={e => setFormData({...formData, title: e.target.value})}
               />

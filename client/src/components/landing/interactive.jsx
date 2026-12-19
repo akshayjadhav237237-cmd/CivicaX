@@ -4,6 +4,8 @@
  */
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useInView, animate, useReducedMotion, useScroll } from 'framer-motion';
+import { useLanguageStore } from '../../stores/languageStore';
+import { toHindi } from '../../i18n/domTranslate';
 import Lenis from 'lenis';
 
 export const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
@@ -165,14 +167,19 @@ export function RevealText({ text, className = '', delay = 0, as: Tag = 'span', 
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '0px 0px -8% 0px' });
   const reduce = useReducedMotion();
-  const words = text.split(' ');
+  // The page translator works per text node, so a headline split into words is translated here
+  // as one sentence instead (and marked so the translator leaves it alone).
+  const hindi = useLanguageStore((s) => s.language === 'hi');
+  const shownText = (hindi && toHindi(text)) || text;
+  const serif = hindi ? serifWords.map((w) => toHindi(w) || w) : serifWords;
+  const words = shownText.split(' ');
   const shown = inView || reduce;
   return (
-    <Tag ref={ref} className={className} aria-label={text}>
+    <Tag ref={ref} className={className} aria-label={shownText} data-no-translate>
       {words.map((w, i) => (
         <span key={i}>{i > 0 ? ' ' : ''}<span aria-hidden className="inline-block overflow-hidden pb-[0.12em] align-bottom">
           <motion.span
-            className={`inline-block ${serifWords.includes(w.replace(/[.,]/g, '')) ? 'font-serif-accent' : ''}`}
+            className={`inline-block ${serif.includes(w.replace(/[.,।]/g, '')) ? 'font-serif-accent' : ''}`}
             initial={reduce ? false : { y: '110%' }}
             animate={shown ? { y: '0%' } : { y: '110%' }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: delay + i * 0.06 }}

@@ -7,6 +7,7 @@ import { GlassCard } from '../ui/GlassCard';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassBadge } from '../ui/GlassBadge';
 import { timeAgo, apiError } from '../../utils/format';
+import { useLanguageStore } from '../../stores/languageStore';
 
 const SOURCE = { gemini: 'Written by Gemini', openai: 'Written by OpenAI', rules: 'Rule-based summary (no AI key set)' };
 const LEVEL = { green: 'safe', yellow: 'watch', orange: 'warning', red: 'critical' };
@@ -17,19 +18,20 @@ export function SituationBriefingPanel() {
   const [zoneId, setZoneId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const language = useLanguageStore((s) => s.language);
 
   const load = useCallback(async (z) => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get('/government/briefing', { params: { zoneId: z || undefined } });
+      const res = await api.get('/government/briefing', { params: { zoneId: z || undefined, lang: language } });
       setData(res.data.data);
     } catch (err) {
       setError(apiError(err, 'The briefing is not available right now.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => { load(zoneId); }, [load, zoneId]);
 

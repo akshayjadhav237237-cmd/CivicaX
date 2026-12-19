@@ -159,7 +159,7 @@ export function FieldOpsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 font-bold" style={{ color: 'var(--text-primary)' }}>
-                        {s.name || 'Citizen'} · {s.people || 1} {s.people === 1 ? 'person' : 'people'}
+                        {s.name || 'Citizen'} · {(s.people || 1) === 1 ? '1 person' : `${s.people} people`}
                         <GlassBadge level={s.status === 'active' ? 'critical' : 'watch'} label={s.status === 'active' ? 'New' : 'Responding'} />
                       </div>
                       <p className="mt-1 text-sm" style={{ color: 'var(--text-primary)' }}>{s.message}</p>

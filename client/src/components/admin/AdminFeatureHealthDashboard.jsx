@@ -121,7 +121,7 @@ export function AdminFeatureHealthDashboard() {
         <div className="glass-card p-3 bg-red-50/80 dark:bg-red-950/30 border-red-300 dark:border-red-800/50 flex items-center gap-3">
           <XCircle size={18} className="text-red-600 dark:text-red-400 flex-shrink-0"/>
           <p className="text-sm text-red-700 dark:text-red-300 font-semibold">
-            {totalFailing} feature{totalFailing!==1?'s are':' is'} currently failing — investigate immediately
+            {totalFailing === 1 ? '1 feature is failing. Check it now.' : `${totalFailing} features are failing. Check them now.`}
           </p>
         </div>
       )}

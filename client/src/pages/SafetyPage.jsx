@@ -334,7 +334,7 @@ export function SafetyPage() {
       <GlassModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Report Safety Threat" size="md">
         <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl mb-6 text-sm flex gap-3">
           <AlertTriangle className="shrink-0 mt-0.5" size={20} />
-          <p><strong>Note:</strong> False reporting during emergencies is a punishable offense. AI credibility scoring and GPS verification are active.</p>
+          <p><strong>Note:</strong> False reporting during an emergency is a punishable offence. A report is marked verified only after three other people confirm it.</p>
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <GlassSelect

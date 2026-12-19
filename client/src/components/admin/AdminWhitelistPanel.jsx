@@ -140,7 +140,7 @@ export function AdminWhitelistPanel() {
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Official ID</label>
             <input
               type="text" className="glass-input w-full text-sm font-mono"
-              placeholder="e.g. GOV-MH-2026-001"
+              placeholder="e.g. GOV-UK-2026-001"
               value={form.officialId}
               onChange={e => setForm(f => ({ ...f, officialId: e.target.value }))}
             />
@@ -148,12 +148,12 @@ export function AdminWhitelistPanel() {
           </div>
           <div>
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Full Name</label>
-            <input type="text" className="glass-input w-full text-sm" placeholder="e.g. District Collector Dr. Rajesh Patil"
+            <input type="text" className="glass-input w-full text-sm" placeholder="e.g. District Magistrate, Rudraprayag"
               value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}/>
           </div>
           <div>
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Jurisdiction</label>
-            <input type="text" className="glass-input w-full text-sm" placeholder="e.g. Lonavla Municipal Council, Pune District"
+            <input type="text" className="glass-input w-full text-sm" placeholder="e.g. Nagar Panchayat Guptkashi, Rudraprayag district"
               value={form.jurisdiction} onChange={e => setForm(f => ({ ...f, jurisdiction: e.target.value }))}/>
           </div>
           <div className="flex gap-3">

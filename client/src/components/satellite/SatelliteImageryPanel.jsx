@@ -289,10 +289,10 @@ export function SatelliteImageryPanel({ className = '' }) {
           </div>
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              {activePreset.overpassTerra} (Terra AM)
+              {`${activePreset.overpassTerra} · Terra, morning pass`}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {activePreset.overpassAqua} (Aqua PM ascending node)
+              {`${activePreset.overpassAqua} · Aqua, afternoon pass`}
             </p>
           </div>
           <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
