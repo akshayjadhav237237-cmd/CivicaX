@@ -165,7 +165,7 @@ export function GovernmentSituationMap({ socket }) {
           if (!alert.zone?.geojson?.coordinates?.[0]?.[0]) return null;
           const [lng, lat] = alert.zone.geojson.coordinates[0][0]; // centroid stub
           return (
-            <Marker key={alert.id} position={[lat, lng]}>
+            <Marker key={alert.id} position={[lat, lng]} title={alert.title}>
               <Popup>
                 <div className="p-2 max-w-[200px]">
                   <h4 className="font-bold flex items-center gap-1 text-sm text-red-600">
@@ -207,7 +207,7 @@ export function GovernmentSituationMap({ socket }) {
 
         {/* 6. Active SOS Panic Signals (Pulsing Red) */}
         {layers.sosPanic && sosSignals.map((sos) => (
-          <Marker key={sos.id} position={[sos.latitude, sos.longitude]} icon={sosIcon}>
+          <Marker key={sos.id} position={[sos.latitude, sos.longitude]} icon={sosIcon} title="SOS call">
             <Popup>
               <div className="p-2 max-w-[220px]">
                 <div className="flex items-center gap-1.5 text-red-600 font-bold text-sm">
@@ -222,7 +222,7 @@ export function GovernmentSituationMap({ socket }) {
 
         {/* 7. Active Emergency Dispatches (Truck icon) */}
         {layers.dispatchUnits && dispatches.map((disp) => (
-          <Marker key={disp.id} position={[disp.destinationLat, disp.destinationLng]} icon={dispatchIcon}>
+          <Marker key={disp.id} position={[disp.destinationLat, disp.destinationLng]} icon={dispatchIcon} title="Team sent">
             <Popup>
               <div className="p-1.5 max-w-[200px]">
                 <h4 className="font-bold text-blue-600 text-sm flex items-center gap-1">
@@ -239,7 +239,7 @@ export function GovernmentSituationMap({ socket }) {
 
         {/* 8. Road Closures (Orange closure icon / Polyline overlay) */}
         {layers.roadClosures && roadClosures.map((closure) => (
-          <Marker key={closure.id} position={[closure.latitude, closure.longitude]} icon={closureIcon}>
+          <Marker key={closure.id} position={[closure.latitude, closure.longitude]} icon={closureIcon} title="Road closure">
             <Popup>
               <div className="p-1.5 max-w-[200px]">
                 <h4 className="font-bold text-orange-600 text-sm flex items-center gap-1">

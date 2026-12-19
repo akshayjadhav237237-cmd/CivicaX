@@ -35,7 +35,7 @@ export function AboutPage() {
       <h2>Who makes it</h2>
       <p>
         CivicaX is an independent project, not a government service, and it is not affiliated with NDMA, USDMA, NDRF or SDRF. Their
-        names appear because the app follows their formats and helpline numbers. The code is open on{' '}
+        names appear because the app follows their formats and helpline numbers. The source code is public on{' '}
         <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>.
       </p>
 

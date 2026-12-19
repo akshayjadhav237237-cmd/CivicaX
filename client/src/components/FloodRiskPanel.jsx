@@ -152,7 +152,7 @@ export function FloodRiskPanel({ socket }) {
 
   if (isLoading) {
     return (
-      <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+      <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
         <RefreshCw size={18} style={{ animation: 'spin 1s linear infinite', marginBottom: 8 }} />
         <p style={{ margin: 0 }}>Loading satellite pipeline data...</p>
       </div>
@@ -166,13 +166,13 @@ export function FloodRiskPanel({ socket }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Satellite size={14} color="#4C8DFF" />
-          <span style={{ fontSize: 10, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
             Mandakini basin now
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {lastUpdated && (
-            <span style={{ fontSize: 9, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 3 }}>
+            <span style={{ fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
               <Clock size={9} />
               {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>

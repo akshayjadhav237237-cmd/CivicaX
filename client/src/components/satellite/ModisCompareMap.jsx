@@ -606,6 +606,7 @@ export function ModisCompareMap({
             activePreset.keyStations?.map((stn, idx) => (
               <Marker
                 key={idx}
+                title={stn.name}
                 position={[stn.lat, stn.lng]}
                 icon={createStationIcon(idx === 0 ? '#EF4444' : '#3B82F6')}
               >
@@ -759,7 +760,7 @@ export function ModisCompareMap({
                 <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                   Baseline Satellite Layer
                 </label>
-                <select
+                <select aria-label="Baseline satellite layer"
                   value={baselineLayerId}
                   onChange={(e) => setBaselineLayerId(e.target.value)}
                   className="w-full text-xs font-medium rounded-lg p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -777,7 +778,7 @@ export function ModisCompareMap({
                 </label>
                 <div className="relative">
                   <input
-                    type="date"
+                    type="date" aria-label="Baseline date"
                     value={baselineDate}
                     max={eventDate}
                     onChange={(e) => setBaselineDate(e.target.value)}
@@ -806,7 +807,7 @@ export function ModisCompareMap({
                 <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                   Event Satellite Sensor Layer
                 </label>
-                <select
+                <select aria-label="Event satellite layer"
                   value={eventLayerId}
                   onChange={(e) => setEventLayerId(e.target.value)}
                   className="w-full text-xs font-medium rounded-lg p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -826,7 +827,7 @@ export function ModisCompareMap({
                 </label>
                 <div className="relative">
                   <input
-                    type="date"
+                    type="date" aria-label="Event date"
                     value={eventDate}
                     min={baselineDate}
                     onChange={(e) => setEventDate(e.target.value)}

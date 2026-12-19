@@ -60,7 +60,7 @@ export function MethodPage() {
       <h2>Try it yourself</h2>
       <p>
         The same engine runs in your browser on the <Link to="/#engine">home page</Link>: hold the button to add rain and watch
-        each step change. The code is open on{' '}
+        each step change. The source code is public on{' '}
         <a href="https://github.com/akshayjadhav237237-cmd/CivicaX" target="_blank" rel="noreferrer">GitHub</a>, including the
         tests for every formula.
       </p>

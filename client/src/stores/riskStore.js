@@ -42,10 +42,10 @@ export const useRiskStore = create((set, get) => ({
 }));
 
 export const RISK_META = {
-  green: { label: 'Normal', short: 'Normal', color: '#22C55E', soft: 'rgba(34,197,94,0.12)', ring: 'rgba(34,197,94,0.35)' },
-  yellow: { label: 'Watch', short: 'Watch', color: '#EAB308', soft: 'rgba(234,179,8,0.14)', ring: 'rgba(234,179,8,0.4)' },
-  orange: { label: 'High risk', short: 'High', color: '#F97316', soft: 'rgba(249,115,22,0.14)', ring: 'rgba(249,115,22,0.4)' },
-  red: { label: 'Critical', short: 'Critical', color: '#EF4444', soft: 'rgba(239,68,68,0.14)', ring: 'rgba(239,68,68,0.45)' },
+  green: { label: 'Normal', short: 'Normal', color: '#22C55E', text: 'var(--risk-green-text)', soft: 'rgba(34,197,94,0.12)', ring: 'rgba(34,197,94,0.35)' },
+  yellow: { label: 'Watch', short: 'Watch', color: '#EAB308', text: 'var(--risk-yellow-text)', soft: 'rgba(234,179,8,0.14)', ring: 'rgba(234,179,8,0.4)' },
+  orange: { label: 'High risk', short: 'High', color: '#F97316', text: 'var(--risk-orange-text)', soft: 'rgba(249,115,22,0.14)', ring: 'rgba(249,115,22,0.4)' },
+  red: { label: 'Critical', short: 'Critical', color: '#EF4444', text: 'var(--risk-red-text)', soft: 'rgba(239,68,68,0.14)', ring: 'rgba(239,68,68,0.45)' },
 };
 
 export const riskMeta = (level) => RISK_META[level] || RISK_META.green;

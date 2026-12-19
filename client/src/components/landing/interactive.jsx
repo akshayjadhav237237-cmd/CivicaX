@@ -175,7 +175,8 @@ export function RevealText({ text, className = '', delay = 0, as: Tag = 'span', 
   const words = shownText.split(' ');
   const shown = inView || reduce;
   return (
-    <Tag ref={ref} className={className} aria-label={shownText} data-no-translate>
+    <Tag ref={ref} className={className} data-no-translate>
+      <span className="sr-only">{shownText}</span>
       {words.map((w, i) => (
         <span key={i}>{i > 0 ? ' ' : ''}<span aria-hidden className="inline-block overflow-hidden pb-[0.12em] align-bottom">
           <motion.span

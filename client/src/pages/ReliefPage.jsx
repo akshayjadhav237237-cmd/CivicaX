@@ -109,7 +109,7 @@ function VolunteerCard({ user }) {
           <div className="flex flex-wrap gap-2">
             {SKILLS.map(([k, label]) => (
               <button key={k} type="button" onClick={() => toggle(k)} className="rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
-                style={form.skills.includes(k) ? { background: 'var(--accent-primary, #2563eb)', color: '#fff' } : { background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>
+                style={form.skills.includes(k) ? { background: '#2563eb', color: '#fff' } : { background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>
                 {label}
               </button>
             ))}

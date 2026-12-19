@@ -108,7 +108,7 @@ function SubmitGrievanceModal({ isOpen, onClose, onSuccess }) {
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1.5">
               Category
             </label>
-            <select 
+            <select aria-label="Category"
               className="glass-input w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700" 
               value={form.category} 
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}

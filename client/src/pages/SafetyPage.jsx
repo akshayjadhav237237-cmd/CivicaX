@@ -175,7 +175,7 @@ export function SafetyPage() {
         </div>
         <div className="flex items-center gap-2">
           <Filter size={16} className="text-slate-400 dark:text-slate-500" />
-          <select 
+          <select aria-label="Report type"
             className="bg-white/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-slate-850 dark:text-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none cursor-pointer"
             value={typeFilter}
             onChange={e => setTypeFilter(e.target.value)}
@@ -190,7 +190,7 @@ export function SafetyPage() {
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <select 
+          <select aria-label="Urgency"
             className="bg-white/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-slate-850 dark:text-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none cursor-pointer"
             value={urgencyFilter}
             onChange={e => setUrgencyFilter(e.target.value)}

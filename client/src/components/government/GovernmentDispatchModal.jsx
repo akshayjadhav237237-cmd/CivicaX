@@ -150,7 +150,7 @@ export function GovernmentDispatchModal({ isOpen, onClose, sourceEvent = null, o
           </div>
           <div>
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Priority</label>
-            <select
+            <select aria-label="Priority"
               value={form.priority}
               onChange={e => setForm(f => ({ ...f, priority: e.target.value }))}
               className="glass-input w-full text-sm cursor-pointer"
@@ -189,7 +189,7 @@ export function GovernmentDispatchModal({ isOpen, onClose, sourceEvent = null, o
             >
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
               <MapPinSelector onPin={handlePin}/>
-              {pinPosition && <Marker position={pinPosition}/>}
+              {pinPosition && <Marker position={pinPosition} title="Dispatch location"/>}
             </MapContainer>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono font-medium">

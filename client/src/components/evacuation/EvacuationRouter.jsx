@@ -523,6 +523,7 @@ export default function EvacuationRouter({
           {/* Citizen Origin Marker (Draggable) */}
           <Marker
             position={[origin.lat, origin.lng]}
+            title="Your location. Drag to move it."
             icon={createCitizenPin(true)}
             draggable={true}
             eventHandlers={{
@@ -557,6 +558,7 @@ export default function EvacuationRouter({
             return (
               <Marker
                 key={shelter.id}
+                title={shelter.name}
                 position={[shelter.latitude, shelter.longitude]}
                 icon={createShelterPin(isSelected, shelter.status)}
                 eventHandlers={{

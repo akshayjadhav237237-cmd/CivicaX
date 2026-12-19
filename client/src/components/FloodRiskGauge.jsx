@@ -85,7 +85,7 @@ export function FloodRiskGauge({ score = 0, level = 'green', size = 140 }) {
       {/* Level badge below gauge */}
       <div style={{
         background: colors.stroke,
-        color: '#fff',
+        color: '#0B1220',
         fontFamily: 'var(--font-heading)',
         fontSize: 10,
         fontWeight: 800,

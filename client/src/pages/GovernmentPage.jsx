@@ -58,7 +58,7 @@ function DispatchesPanel({ dispatches, loading, onNewDispatch, onStatusUpdate })
           <div className="flex flex-col items-end gap-1">
             <span className={`text-xs px-2 py-1 rounded-full font-medium capitalize ${STATUS_BADGE[d.status]||'bg-slate-100 text-slate-600'}`}>{(d?.status || '').replace(/_/g,' ')}</span>
             {d.status !== 'completed' && (
-              <select
+              <select aria-label="Update status"
                 className="text-[10px] bg-white/60 border border-slate-200 rounded px-1 py-0.5 text-slate-600 cursor-pointer"
                 defaultValue=""
                 onChange={e => { if (e.target.value) onStatusUpdate(d.id, e.target.value); }}

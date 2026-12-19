@@ -94,7 +94,7 @@ export function AlertsPage() {
         <div className="flex items-center gap-2">
           <span className="text-xs text-slate-700 dark:text-slate-300 font-semibold">From:</span>
           <input
-            type="date"
+            type="date" aria-label="From date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             className="rounded-lg px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer"
@@ -109,7 +109,7 @@ export function AlertsPage() {
         <div className="flex items-center gap-2">
           <span className="text-xs text-slate-700 dark:text-slate-300 font-semibold">To:</span>
           <input
-            type="date"
+            type="date" aria-label="To date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
             className="rounded-lg px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer"
@@ -123,7 +123,7 @@ export function AlertsPage() {
 
         <div className="flex items-center gap-2">
           <Filter size={16} style={{ color: 'var(--text-muted)' }} />
-          <select
+          <select aria-label="Alert level"
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
             className="rounded-lg px-3 py-2 text-sm focus:outline-none cursor-pointer"

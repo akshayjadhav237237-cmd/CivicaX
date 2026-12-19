@@ -577,7 +577,7 @@ export function EmergencyPage() {
           {mapLayers.landslideRisk && <LandslideOverlay zoneId={selectedZoneId} />}
 
           {/* User Location Marker */}
-          <Marker position={[location.lat, location.lng]}>
+          <Marker position={[location.lat, location.lng]} title="Your location">
             <Popup>
               <div className="text-center font-semibold">Your Location</div>
             </Popup>

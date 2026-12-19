@@ -207,7 +207,7 @@ export function FloodPredictionPanel({ zoneId, zoneName, onPredictionLoad }) {
       <GlassCard padding="p-5">
         <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Zone prediction unavailable</p>
         <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>The prediction service could not be reached. The basin status above is still live.</p>
-        <button type="button" onClick={handleRefresh} className="mt-3 text-xs font-semibold text-azure-500">Try again</button>
+        <button type="button" onClick={handleRefresh} className="mt-3 text-xs font-semibold text-azure-600 dark:text-azure-400">Try again</button>
       </GlassCard>
     );
   }

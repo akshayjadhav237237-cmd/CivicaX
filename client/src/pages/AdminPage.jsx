@@ -167,7 +167,7 @@ export function AdminPage() {
                   <tr key={u.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="font-bold text-slate-800 dark:text-slate-100">{u.name}</div>
-                      <div className="text-xs text-slate-400 dark:text-slate-500 font-mono mt-0.5">{u.id.substring(0,8)}...</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">{u.id.substring(0,8)}...</div>
                     </td>
                     <td className="px-6 py-4 text-slate-700 dark:text-slate-300 truncate max-w-[200px]">{u.email}</td>
                     <td className="px-6 py-4">

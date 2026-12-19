@@ -92,7 +92,7 @@ export function AuthShell({ title, subtitle, children, footer, back = { to: '/',
             <div className="mt-8">{children}</div>
           </motion.div>
         </main>
-        {footer && <div className="mx-auto w-full max-w-[420px] pb-2 text-center text-[14px] text-slate-500">{footer}</div>}
+        {footer && <div className="mx-auto w-full max-w-[420px] pb-2 text-center text-[14px] text-slate-400">{footer}</div>}
       </div>
     </div>
   );
@@ -118,7 +118,7 @@ export const Field = forwardRef(function Field({ label, icon: Icon, error, hint,
           type={isPassword && show ? 'text' : type}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-          className={`h-12 w-full rounded-xl border-0 bg-transparent text-[15px] text-white shadow-none outline-none focus:shadow-none placeholder:text-slate-600 disabled:opacity-60 ${Icon ? 'pl-10' : 'pl-4'} ${isPassword ? 'pr-11' : 'pr-4'}`}
+          className={`h-12 w-full rounded-xl border-0 bg-transparent text-[15px] text-white shadow-none outline-none focus:shadow-none placeholder:text-slate-500 disabled:opacity-60 ${Icon ? 'pl-10' : 'pl-4'} ${isPassword ? 'pr-11' : 'pr-4'}`}
           {...props}
         />
         {isPassword && (
@@ -131,7 +131,7 @@ export const Field = forwardRef(function Field({ label, icon: Icon, error, hint,
         {error ? (
           <motion.p key="e" id={`${id}-err`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-1.5 text-[12.5px] text-red-400">{error}</motion.p>
         ) : hint ? (
-          <p id={`${id}-hint`} className="mt-1.5 text-[12.5px] text-slate-500">{hint}</p>
+          <p id={`${id}-hint`} className="mt-1.5 text-[12.5px] text-slate-400">{hint}</p>
         ) : null}
       </AnimatePresence>
     </div>
@@ -201,7 +201,7 @@ export function PasswordStrength({ password }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
         {checks.map((c) => (
-          <span key={c.label} className={`flex items-center gap-1 transition-colors ${c.ok ? 'text-emerald-400' : 'text-slate-500'}`}>
+          <span key={c.label} className={`flex items-center gap-1 transition-colors ${c.ok ? 'text-emerald-400' : 'text-slate-400'}`}>
             <Check className={`h-3 w-3 ${c.ok ? 'opacity-100' : 'opacity-30'}`} />{c.label}
           </span>
         ))}
@@ -213,7 +213,7 @@ export function PasswordStrength({ password }) {
 
 export function Divider({ children }) {
   return (
-    <div className="my-7 flex items-center gap-3 text-[11.5px] uppercase tracking-[0.14em] text-slate-600">
+    <div className="my-7 flex items-center gap-3 text-[11.5px] uppercase tracking-[0.14em] text-slate-400">
       <span className="h-px flex-1 bg-white/[0.07]" />{children}<span className="h-px flex-1 bg-white/[0.07]" />
     </div>
   );
