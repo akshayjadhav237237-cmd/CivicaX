@@ -218,7 +218,7 @@ async function calculateUrbanInundation({
     return result;
 
   } catch (err) {
-    logger.error(`[Inundation] ❌ Failed: ${err.message}`);
+    logger.error(`[Inundation] Failed: ${err.message}`);
     return emptyResult;
   }
 }

@@ -128,11 +128,11 @@ async function runDisasterPipeline(io) {
     _lastDuration = parseFloat(duration);
     _lastError = null;
     logger.info(
-      `[Pipeline] ✅ Cycle complete in ${duration}s | Score: ${riskResult.score}/100 | Level: ${riskResult.level.toUpperCase()} | Streets: ${riskResult.floodZoneRisks.length} | Confidence: ${riskResult.confidence}`
+      `[Pipeline] Cycle complete in ${duration}s | Score: ${riskResult.score}/100 | Level: ${riskResult.level.toUpperCase()} | Streets: ${riskResult.floodZoneRisks.length} | Confidence: ${riskResult.confidence}`
     );
   } catch (err) {
     _lastError = err.message;
-    logger.error(`[Pipeline] ❌ Cycle failed: ${err.message}`, err.stack);
+    logger.error(`[Pipeline] Cycle failed: ${err.message}`, err.stack);
   } finally {
     _isRunning = false;
   }

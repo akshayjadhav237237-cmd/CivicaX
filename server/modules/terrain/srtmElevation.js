@@ -155,7 +155,7 @@ async function fetchSRTMElevation() {
     const slope = computeValleySlope(elevated);
     const elevations = elevated.map((p) => p.elevationM);
 
-    logger.info(`[SRTM] ✅ Tier 1 success — slope: ${slope.toFixed(4)} m/m`);
+    logger.info(`[SRTM] Tier 1 success — slope: ${slope.toFixed(4)} m/m`);
     return {
       source: 'open_elevation',
       points: elevated,
@@ -176,7 +176,7 @@ async function fetchSRTMElevation() {
     const slope = computeValleySlope(elevated);
     const elevations = elevated.map((p) => p.elevationM);
 
-    logger.info(`[SRTM] ✅ Tier 2 success — slope: ${slope.toFixed(4)} m/m`);
+    logger.info(`[SRTM] Tier 2 success — slope: ${slope.toFixed(4)} m/m`);
     return {
       source: 'opentopo',
       points: elevated,
@@ -192,7 +192,7 @@ async function fetchSRTMElevation() {
   }
 
   // ── Tier 3: Hardcoded fallback (user-specified) ───────────────────────────
-  logger.warn('[SRTM] ⚠️ Using hardcoded Mandakini valley slope: 0.08 m/m');
+  logger.warn('[SRTM] Using hardcoded Mandakini valley slope: 0.08 m/m');
   const hardcodedPoints = points.map((p) => ({
     ...p,
     elevationM: null,

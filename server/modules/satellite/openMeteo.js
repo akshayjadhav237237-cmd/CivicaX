@@ -97,11 +97,11 @@ async function fetchOpenMeteo({ lat = center.lat, lng = center.lng } = {}) {
     const parsed = parseOpenMeteo(await res.json());
 
     logger.info(
-      `[OpenMeteo] ✅ now ${parsed.currentMmHr} mm/hr | past6h ${parsed.past6hMm} | next6h ${parsed.next6hMm} | 24h fcst ${parsed.forecast24hTotal} | soil ${parsed.modelSoilMoistureM3 ?? 'n/a'}`
+      `[OpenMeteo] now ${parsed.currentMmHr} mm/hr | past6h ${parsed.past6hMm} | next6h ${parsed.next6hMm} | 24h fcst ${parsed.forecast24hTotal} | soil ${parsed.modelSoilMoistureM3 ?? 'n/a'}`
     );
     return { source: 'open_meteo', ...parsed, fetchedAt: new Date().toISOString(), error: null };
   } catch (err) {
-    logger.error(`[OpenMeteo] ❌ Fetch failed: ${err.message}`);
+    logger.error(`[OpenMeteo] Fetch failed: ${err.message}`);
     return {
       source: 'open_meteo',
       currentMmHr: null,

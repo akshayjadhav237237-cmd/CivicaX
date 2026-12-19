@@ -16,14 +16,14 @@ const databaseUrl = process.env.DATABASE_URL;
 console.log('[MIGRATE] Checking database configuration...');
 
 if (!databaseUrl) {
-  console.warn('[MIGRATE] ⚠️ No DATABASE_URL provided. Skipping migrations; server will run in fallback demo mode.');
+  console.warn('[MIGRATE] No DATABASE_URL provided. Skipping migrations; server will run in fallback demo mode.');
   process.exit(0);
 }
 
 if (!process.env.DIRECT_URL) {
   // Migrations take advisory locks, which Supabase's transaction pooler (port 6543) does not support.
   if (/:6543\b|pgbouncer=true/.test(databaseUrl)) {
-    console.warn('[MIGRATE] ⚠️ DATABASE_URL is a pooled connection and DIRECT_URL is not set. Set DIRECT_URL to the Supabase session pooler (port 5432) or migrations will fail.');
+    console.warn('[MIGRATE] DATABASE_URL is a pooled connection and DIRECT_URL is not set. Set DIRECT_URL to the Supabase session pooler (port 5432) or migrations will fail.');
   }
   process.env.DIRECT_URL = databaseUrl;
 }
@@ -37,12 +37,12 @@ try {
     timeout: 120000,
   });
   console.log(output.toString());
-  console.log('[MIGRATE] ✅ Database migrations applied successfully.');
+  console.log('[MIGRATE] Database migrations applied successfully.');
   process.exit(0);
 } catch (error) {
   const errMsg = error.stderr ? error.stderr.toString() : error.message;
-  console.warn('[MIGRATE] ⚠️ Database migration could not complete:');
+  console.warn('[MIGRATE] Database migration could not complete:');
   console.warn(errMsg);
-  console.warn('[MIGRATE] ⚠️ Continuing server boot in Offline Demo Mode to maintain zero-downtime availability.');
+  console.warn('[MIGRATE] Continuing server boot in Offline Demo Mode to maintain zero-downtime availability.');
   process.exit(0);
 }

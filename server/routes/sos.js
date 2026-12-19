@@ -70,7 +70,7 @@ async function raiseSOS(req, res) {
     // SMS the district control room if one is configured.
     const controlRoom = process.env.SOS_ALERT_PHONE;
     if (controlRoom) {
-      sendSMS(controlRoom, `🚨 CivicaX SOS: ${message} at ${latitude.toFixed(4)},${longitude.toFixed(4)}${event.phone ? ` · call ${event.phone}` : ''}`)
+      sendSMS(controlRoom, `CivicaX SOS: ${message} at ${latitude.toFixed(4)},${longitude.toFixed(4)}${event.phone ? ` · call ${event.phone}` : ''}`)
         .catch((e) => logger.warn(`[SOS] SMS failed: ${e.message}`));
     }
 

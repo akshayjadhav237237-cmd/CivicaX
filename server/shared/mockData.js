@@ -455,7 +455,7 @@ const DEMO_FLOOD_PREDICTION = {
   inundationAreaKm2: 4.85,
   timeToPeakHours: 1.2,
   timestamp: new Date().toISOString(),
-  recommendation: '⛔ CRITICAL: Mandakini river overflow imminent. Rainfall 44.2 mm/hr exceeds critical threshold. Soil at 82.5% saturation. Immediate evacuation of riverbank areas required. Kedarnath town and downstream settlements at acute flood risk.',
+  recommendation: 'CRITICAL: Mandakini river overflow imminent. Rainfall 44.2 mm/hr exceeds critical threshold. Soil at 82.5% saturation. Immediate evacuation of riverbank areas required. Kedarnath town and downstream settlements at acute flood risk.',
   factors: {
     rain: {
       label: 'Current Rainfall',

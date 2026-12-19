@@ -111,7 +111,7 @@ async function generateGovernmentBriefing(predictionData) {
 }
 
 /** Same as generateGovernmentBriefing but also says which engine wrote it. */
-async function generateGovernmentBriefingWithSource(predictionData) {
+async function generateGovernmentBriefingWithSource(predictionData, { lang = 'en' } = {}) {
   const fallback = () => ({ text: buildFallbackBriefing(predictionData), provider: 'rules' });
   if (!predictionData) return fallback();
   const p = predictionData;
@@ -124,10 +124,12 @@ async function generateGovernmentBriefingWithSource(predictionData) {
     landslideSegments: p.landslidRisk?.totalHighRiskSegments, resourcesNeeded: p.resourcesNeeded,
   };
   const ai = await complete({
-    system: 'You brief a District Collector in the Kedarnath–Mandakini valley (Rudraprayag, Uttarakhand) during a flood emergency. Write a formal situation report of 4–5 sentences covering, in order: the threat level and what is happening; the areas and population affected; the resources needed; the actions the official must authorize now; the time window before conditions worsen. Formal government English, exact numbers from the data, no invented facts, no markdown, at most 120 words.',
+    system: 'You brief a District Collector in the Kedarnath–Mandakini valley (Rudraprayag, Uttarakhand) during a flood emergency. Write a formal situation report of 4–5 sentences covering, in order: the threat level and what is happening; the areas and population affected; the resources needed; the actions the official must authorize now; the time window before conditions worsen. ' + (lang === 'hi'
+      ? 'Write in clear, formal Hindi in Devanagari script; keep acronyms such as NDRF, SDRF and SOS and all numbers as they are. Exact numbers from the data, no invented facts, no markdown, at most 120 words.'
+      : 'Formal government English, exact numbers from the data, no invented facts, no markdown, at most 120 words.'),
     prompt: `Current engine output for ${p.zoneName || 'the basin'}:\n${JSON.stringify(facts)}`,
     maxTokens: 260,
-    cacheKey: `briefing:${p.zoneId}:${p.alertLevel}:${Math.round((p.riskScore ?? p.score ?? 0) / 5)}`,
+    cacheKey: `briefing:${lang}:${p.zoneId}:${p.alertLevel}:${Math.round((p.riskScore ?? p.score ?? 0) / 5)}`,
   });
   return ai || fallback();
 }

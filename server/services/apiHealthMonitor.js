@@ -123,7 +123,7 @@ async function runHealthChecks(io) {
   }
 
   const healthy = logs.filter(l => l.status === 'healthy').length;
-  logger.info(`[APIHealth] ✅ ${healthy}/${logs.length} APIs healthy`);
+  logger.info(`[APIHealth] ${healthy}/${logs.length} APIs healthy`);
 
   // Emit to admin portal
   if (io) {

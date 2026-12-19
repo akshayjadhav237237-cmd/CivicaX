@@ -203,7 +203,7 @@ async function calculateLandslidRisk({
     return result;
 
   } catch (err) {
-    logger.error(`[Landslide] ❌ Failed: ${err.message}`);
+    logger.error(`[Landslide] Failed: ${err.message}`);
     return emptyResult;
   }
 }

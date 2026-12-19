@@ -96,7 +96,7 @@ function getOpendapBaseUrl(granule) {
 // Startup check
 const startupToken = process.env.NASA_EARTHDATA_TOKEN;
 if (!startupToken) {
-  logger.warn('[SMAP] ⚠️ NASA Earthdata token is missing! SMAP L3 Soil Moisture will use the 0.35 fallback with source: "fallback_no_auth"');
+  logger.warn('[SMAP] NASA Earthdata token is missing! SMAP L3 Soil Moisture will use the 0.35 fallback with source: "fallback_no_auth"');
 } else {
   logger.info('[SMAP] NASA Earthdata token is present. Real SMAP satellite data fetches will be attempted.');
 }
@@ -225,7 +225,7 @@ async function fetchSMAPSoil() {
 
           if (realValue !== null) {
             logger.info(
-              `[SMAP] ✅ REAL soil moisture for Kedarnath basin: ${realValue.toFixed(4)} m³/m³` +
+              `[SMAP] REAL soil moisture for Kedarnath basin: ${realValue.toFixed(4)} m³/m³` +
               ` | saturation: ${computeSaturationPct(realValue)}%` +
               ` | status: ${classifySoilStatus(realValue)}` +
               ` | source: OPeNDAP/${granuleFilename}`
@@ -260,7 +260,7 @@ async function fetchSMAPSoil() {
     return buildFallback('NASA_EARTHDATA_TOKEN not configured', granuleDate);
 
   } catch (err) {
-    logger.error(`[SMAP] ❌ Fetch failed: ${err.message} — using default fallback`);
+    logger.error(`[SMAP] Fetch failed: ${err.message} — using default fallback`);
     return buildFallback(err.message);
   }
 }
