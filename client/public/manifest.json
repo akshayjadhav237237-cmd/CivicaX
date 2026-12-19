@@ -1,13 +1,13 @@
 {
-  "name": "CivicaX — Civic Command & Flood Alert",
+  "name": "CivicaX — Flood warnings, Mandakini valley",
   "short_name": "CivicaX",
-  "description": "AI-powered civic command center for early warning, flood prediction, offline emergency resilience, and public safety.",
+  "description": "Street-level flood warnings, safe shelters, SOS and civic reports for the Kedarnath–Mandakini valley, Uttarakhand. Works with a weak signal.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#0F172A",
-  "background_color": "#090D16",
+  "theme_color": "#06080F",
+  "background_color": "#06080F",
   "categories": [
     "weather",
     "government",
@@ -16,22 +16,25 @@
   ],
   "icons": [
     {
-      "src": "pwa-192x192.svg",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "pwa-512x512.svg",
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ],
   "shortcuts": [
@@ -47,5 +50,6 @@
       "url": "/alerts",
       "description": "View active regional disaster alerts and notifications"
     }
-  ]
+  ],
+  "lang": "en-IN"
 }

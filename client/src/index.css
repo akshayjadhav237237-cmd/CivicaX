@@ -795,3 +795,20 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes lp-flow { to { stroke-dashoffset: -40; } }
 @keyframes lp-spin { to { transform: rotate(360deg); } }
 @keyframes lp-pulse-ring { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
+
+/* ── Reading pages (about, how the forecast works, privacy) ── */
+.info-prose { font-size: 16.5px; line-height: 1.7; color: var(--lp-text); }
+.info-prose .lead { font-size: 19px; line-height: 1.6; color: var(--lp-fg); }
+.info-prose h2 { margin-top: 2.6rem; margin-bottom: 0.7rem; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.015em; color: var(--lp-fg); }
+.info-prose p + p { margin-top: 1rem; }
+.info-prose ul + p { margin-top: 1.1rem; }
+.info-prose ul { margin-top: 0.6rem; padding-left: 1.2rem; list-style: disc; }
+.info-prose li { margin-top: 0.55rem; padding-left: 0.2rem; }
+.info-prose li::marker { color: var(--lp-faint); }
+.info-prose strong { color: var(--lp-fg); font-weight: 600; }
+.info-prose a { color: var(--lp-fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.info-prose a:hover { text-decoration-thickness: 2px; }
+
+/* Letter-spacing pulls Devanagari conjuncts apart; Hindi text keeps its natural spacing. */
+html[lang="hi"] [class*="tracking-"],
+html[lang="hi"] .uppercase { letter-spacing: normal !important; }

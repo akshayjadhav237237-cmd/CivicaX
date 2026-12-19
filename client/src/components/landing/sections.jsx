@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
@@ -276,6 +276,7 @@ export function FinalCTA() {
 }
 
 export function LandingFooter() {
+  const onHome = useLocation().pathname === '/';
   return (
     <footer className="border-t border-lp-ink/[0.06] bg-lp-bg">
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -285,7 +286,7 @@ export function LandingFooter() {
         </div>
         {[
           ['Product', [['#engine', 'Flood engine'], ['#how', 'How it works'], ['#platform', 'Platform'], ['#roles', 'Roles']]],
-          ['Account', [['/login', 'Sign in'], ['/register', 'Create account'], ['/forgot-password', 'Reset password']]],
+          ['About', [['/about', 'About CivicaX'], ['/how-it-works', 'How the forecast works'], ['/privacy', 'Privacy'], ['/login', 'Sign in']]],
           ['Emergency', [['tel:112', 'National emergency · 112'], ['tel:1070', 'State EOC · 1070'], ['tel:1077', 'District control · 1077']]],
         ].map(([h, links]) => (
           <div key={h}>
@@ -293,7 +294,7 @@ export function LandingFooter() {
             <ul className="mt-4 space-y-2.5">
               {links.map(([href, l]) => (
                 <li key={l}>
-                  {href.startsWith('/') ? <Link to={href} className="text-[14px] text-lp-muted hover:text-lp-fg">{l}</Link>
+                  {href.startsWith('/') || (href.startsWith('#') && !onHome) ? <Link to={href.startsWith('#') ? `/${href}` : href} className="text-[14px] text-lp-muted hover:text-lp-fg">{l}</Link>
                     : <a href={href} className="text-[14px] text-lp-muted hover:text-lp-fg">{l}</a>}
                 </li>
               ))}
@@ -302,7 +303,7 @@ export function LandingFooter() {
         ))}
       </div>
       <div className="mx-auto flex max-w-[1240px] flex-col justify-between gap-3 border-t border-lp-ink/[0.06] px-5 py-6 text-[12.5px] text-lp-faint sm:flex-row sm:px-8">
-        <span>© {new Date().getFullYear()} CivicaX. Forecasts are decision support — always follow official evacuation orders.</span>
+        <span>© {new Date().getFullYear()} CivicaX. An independent project, not an official warning service. Always follow evacuation orders from the district administration.</span>
         <a href="https://github.com/akshayjadhav237237-cmd/CivicaX" className="inline-flex items-center gap-1.5 hover:text-lp-fg" target="_blank" rel="noreferrer"><Github className="h-3.5 w-3.5" />Source</a>
       </div>
     </footer>

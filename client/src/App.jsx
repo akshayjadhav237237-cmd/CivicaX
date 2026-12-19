@@ -101,6 +101,9 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then(module => ({ d
 const FieldOpsPage = lazy(() => import('./pages/FieldOpsPage').then(module => ({ default: module.FieldOpsPage })));
 const MissingPersonsPage = lazy(() => import('./pages/MissingPersonsPage').then(module => ({ default: module.MissingPersonsPage })));
 const ReliefPage = lazy(() => import('./pages/ReliefPage').then(module => ({ default: module.ReliefPage })));
+const AboutPage = lazy(() => import('./pages/info/AboutPage').then(module => ({ default: module.AboutPage })));
+const MethodPage = lazy(() => import('./pages/info/MethodPage').then(module => ({ default: module.MethodPage })));
+const PrivacyPage = lazy(() => import('./pages/info/PrivacyPage').then(module => ({ default: module.PrivacyPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(module => ({ default: module.AdminPage })));
 
 function ScreenLoader() {
@@ -166,6 +169,9 @@ function AppContent() {
       <Suspense fallback={<ScreenLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/how-it-works" element={<MethodPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
