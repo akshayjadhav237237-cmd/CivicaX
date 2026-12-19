@@ -33,7 +33,7 @@ const sosIcon = L.divIcon({
 const dispatchIcon = L.divIcon({
   className: 'custom-dispatch-icon',
   html: `<div class="relative flex h-6 w-6">
-    <span class="relative inline-flex rounded-full h-6 w-6 bg-blue-500 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans">🚒</span>
+    <span class="relative inline-flex rounded-full h-6 w-6 bg-blue-500 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans"></span>
   </div>`,
   iconSize: [24, 24],
   iconAnchor: [12, 12]
@@ -42,11 +42,22 @@ const dispatchIcon = L.divIcon({
 const closureIcon = L.divIcon({
   className: 'custom-closure-icon',
   html: `<div class="relative flex h-6 w-6">
-    <span class="relative inline-flex rounded-full h-6 w-6 bg-orange-600 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans">⚠️</span>
+    <span class="relative inline-flex rounded-full h-6 w-6 bg-orange-600 border border-white flex items-center justify-center text-[10px] text-white font-bold font-sans"></span>
   </div>`,
   iconSize: [24, 24],
   iconAnchor: [12, 12]
 });
+
+const LAYER_LABELS = {
+  floodStreets: 'Flooded streets',
+  landslideRisk: 'Landslide risk',
+  zoneRisk: 'Zone alerts',
+  safeZones: 'Safe zones',
+  activeAlerts: 'Active alerts',
+  dispatchUnits: 'Teams sent',
+  sosPanic: 'SOS calls',
+  roadClosures: 'Road closures',
+};
 
 export function GovernmentSituationMap({ socket }) {
   const defaultCenter = [30.735, 79.067]; // Kedarnath Centroid
@@ -154,7 +165,7 @@ export function GovernmentSituationMap({ socket }) {
           if (!alert.zone?.geojson?.coordinates?.[0]?.[0]) return null;
           const [lng, lat] = alert.zone.geojson.coordinates[0][0]; // centroid stub
           return (
-            <Marker key={alert.id} position={[lat, lng]}>
+            <Marker key={alert.id} position={[lat, lng]} title={alert.title}>
               <Popup>
                 <div className="p-2 max-w-[200px]">
                   <h4 className="font-bold flex items-center gap-1 text-sm text-red-600">
@@ -196,7 +207,7 @@ export function GovernmentSituationMap({ socket }) {
 
         {/* 6. Active SOS Panic Signals (Pulsing Red) */}
         {layers.sosPanic && sosSignals.map((sos) => (
-          <Marker key={sos.id} position={[sos.latitude, sos.longitude]} icon={sosIcon}>
+          <Marker key={sos.id} position={[sos.latitude, sos.longitude]} icon={sosIcon} title="SOS call">
             <Popup>
               <div className="p-2 max-w-[220px]">
                 <div className="flex items-center gap-1.5 text-red-600 font-bold text-sm">
@@ -211,7 +222,7 @@ export function GovernmentSituationMap({ socket }) {
 
         {/* 7. Active Emergency Dispatches (Truck icon) */}
         {layers.dispatchUnits && dispatches.map((disp) => (
-          <Marker key={disp.id} position={[disp.destinationLat, disp.destinationLng]} icon={dispatchIcon}>
+          <Marker key={disp.id} position={[disp.destinationLat, disp.destinationLng]} icon={dispatchIcon} title="Team sent">
             <Popup>
               <div className="p-1.5 max-w-[200px]">
                 <h4 className="font-bold text-blue-600 text-sm flex items-center gap-1">
@@ -228,7 +239,7 @@ export function GovernmentSituationMap({ socket }) {
 
         {/* 8. Road Closures (Orange closure icon / Polyline overlay) */}
         {layers.roadClosures && roadClosures.map((closure) => (
-          <Marker key={closure.id} position={[closure.latitude, closure.longitude]} icon={closureIcon}>
+          <Marker key={closure.id} position={[closure.latitude, closure.longitude]} icon={closureIcon} title="Road closure">
             <Popup>
               <div className="p-1.5 max-w-[200px]">
                 <h4 className="font-bold text-orange-600 text-sm flex items-center gap-1">
@@ -255,7 +266,7 @@ export function GovernmentSituationMap({ socket }) {
           aria-expanded={showLayers}
           className="flex min-h-10 w-full items-center gap-1.5 px-4 py-2.5 font-bold text-xs text-slate-700 dark:text-slate-200 uppercase tracking-wider"
         >
-          <Crosshair size={12} /> {showLayers ? 'Command Overlays' : 'Layers'}
+          <Crosshair size={12} /> {showLayers ? 'Map layers' : 'Layers'}
           <ChevronDown size={14} className={`ml-auto transition-transform ${showLayers ? 'rotate-180' : ''}`} />
         </button>
         {showLayers && (
@@ -268,7 +279,7 @@ export function GovernmentSituationMap({ socket }) {
                   onChange={() => setLayers(prev => ({ ...prev, [key]: !prev[key] }))}
                   className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 focus:ring-0"
                 />
-                <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
+                <span>{LAYER_LABELS[key] || key}</span>
               </label>
             ))}
           </div>

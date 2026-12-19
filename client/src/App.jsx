@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { useEffect, Component, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -33,8 +34,8 @@ class ErrorBoundary extends Component {
       return (
         <div className="min-h-screen w-full flex items-center justify-center p-6 bg-slate-950 text-slate-100 font-sans">
           <div className="max-w-lg w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl text-center">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 text-2xl font-bold">
-              ⚠️
+            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+              <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2 font-heading">
               {this.props.fallbackTitle || "Something went wrong in this view"}
@@ -100,6 +101,9 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then(module => ({ d
 const FieldOpsPage = lazy(() => import('./pages/FieldOpsPage').then(module => ({ default: module.FieldOpsPage })));
 const MissingPersonsPage = lazy(() => import('./pages/MissingPersonsPage').then(module => ({ default: module.MissingPersonsPage })));
 const ReliefPage = lazy(() => import('./pages/ReliefPage').then(module => ({ default: module.ReliefPage })));
+const AboutPage = lazy(() => import('./pages/info/AboutPage').then(module => ({ default: module.AboutPage })));
+const MethodPage = lazy(() => import('./pages/info/MethodPage').then(module => ({ default: module.MethodPage })));
+const PrivacyPage = lazy(() => import('./pages/info/PrivacyPage').then(module => ({ default: module.PrivacyPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(module => ({ default: module.AdminPage })));
 
 function ScreenLoader() {
@@ -165,6 +169,9 @@ function AppContent() {
       <Suspense fallback={<ScreenLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/how-it-works" element={<MethodPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

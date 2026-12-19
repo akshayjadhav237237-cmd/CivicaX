@@ -35,8 +35,8 @@ export function GlassStat({
       iconColor: isDark ? '#4ADE80' : '#16A34A',
     },
     purple: {
-      iconBg: isDark ? 'rgba(168, 85, 247, 0.20)' : 'rgba(168, 85, 247, 0.12)',
-      iconColor: isDark ? '#C084FC' : '#9333EA',
+      iconBg: isDark ? 'rgba(76, 141, 255, 0.20)' : 'rgba(76, 141, 255, 0.12)',
+      iconColor: isDark ? '#7AAEFF' : '#2F6FEA',
     },
   };
 

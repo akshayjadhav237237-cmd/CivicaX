@@ -193,15 +193,23 @@ router.get('/briefing', ...command, async (req, res) => {
       ? result.zones.find((z) => z.id === req.query.zoneId) || result.zones[0]
       : [...result.zones].sort((a, b) => (b.hydraulicScore ?? 0) - (a.hydraulicScore ?? 0))[0];
     const p = await predict(undefined, undefined, zone.id, undefined, io);
+    // The rule-based briefing is translated on the page; an AI-written one is asked for in Hindi directly.
+    let briefing = p.governmentBriefing;
+    let source = p.briefingSource || 'rules';
+    if (req.query.lang === 'hi' && source !== 'rules') {
+      const { generateGovernmentBriefingWithSource } = require('../modules/ai/governmentBriefing');
+      const hi = await generateGovernmentBriefingWithSource(p, { lang: 'hi' });
+      if (hi.provider !== 'rules') { briefing = hi.text; source = hi.provider; }
+    }
     res.json({
       success: true,
       data: {
         zoneId: p.zoneId,
         zoneName: p.zoneName,
         alertLevel: p.alertLevel,
-        briefing: p.governmentBriefing,
+        briefing,
         summary: p.summary,
-        source: p.briefingSource || 'rules',
+        source,
         configuredProvider: activeProvider(),
         populationAtRisk: p.populationAtRisk,
         resourcesNeeded: p.resourcesNeeded,

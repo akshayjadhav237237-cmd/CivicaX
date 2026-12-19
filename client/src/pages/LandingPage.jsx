@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { LandingNav } from '../components/landing/LandingNav';
 import { Hero } from '../components/landing/Hero';
 import { EngineSimulator } from '../components/landing/EngineSimulator';
@@ -10,9 +11,16 @@ import { useThemeStore } from '../stores/themeStore';
 export function LandingPage() {
   useLenis();
   const isDark = useThemeStore((s) => s.isDark);
+  const { hash } = useLocation();
+  // Arriving from another page at /#engine: wait for the section to render, then go there
+  useEffect(() => {
+    if (!hash) return undefined;
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 400);
+    return () => clearTimeout(t);
+  }, [hash]);
   useEffect(() => {
     const prev = document.title;
-    document.title = 'CivicaX — Know the river before it rises';
+    document.title = 'CivicaX — Flood warnings for the Kedarnath–Mandakini valley';
     return () => { document.title = prev; };
   }, []);
 

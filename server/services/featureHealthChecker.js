@@ -134,7 +134,7 @@ async function runFeatureChecks(io) {
         await prisma.featureHealthReport.create({ data: report });
       } catch (_) {}
       results.push({ ...feat, ...result });
-      const icon = result.status === 'passing' ? '✅' : result.status === 'warning' ? '⚠️' : '❌';
+      const icon = result.status === 'passing' ? '' : result.status === 'warning' ? '' : '';
       logger.info(`[FeatureHealth] ${icon} ${feat.page} / ${feat.feature}: ${result.status} (${result.responseMs}ms)`);
     } catch (err) {
       logger.error(`[FeatureHealth] Error checking ${feat.feature}:`, err.message);

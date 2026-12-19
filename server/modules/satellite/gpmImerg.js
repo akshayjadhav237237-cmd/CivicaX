@@ -120,7 +120,7 @@ async function fetchGPMImerg() {
       error: mmPerHour === null ? 'Granule found but OPeNDAP value requires Earthdata auth' : null,
     };
   } catch (err) {
-    logger.error(`[GPM] ❌ CMR query failed: ${err.message}`);
+    logger.error(`[GPM] CMR query failed: ${err.message}`);
     return {
       source: 'unavailable',
       mmPerHour: null,

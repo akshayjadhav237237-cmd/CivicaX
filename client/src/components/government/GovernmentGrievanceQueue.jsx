@@ -14,24 +14,17 @@ import toast from 'react-hot-toast';
 import { GrievanceImageGallery } from '../civic/GrievanceImageGallery';
 import Papa from 'papaparse';
 import { mediaUrl } from '../../utils/format';
+import { CategoryIcon } from '../ui/categoryIcons';
 
 const resolveImageUrl = mediaUrl;
 
 
-const CATEGORY_ICONS = {
-  pothole:             '🛣️',
-  broken_streetlight:  '💡',
-  waste_management:    '🗑️',
-  drainage:            '🚰',
-  water_supply:        '💧',
-  other:               '📋',
-};
 
 const STATUS_STYLE = {
   submitted:     'bg-slate-100 text-slate-600',
   under_review:  'bg-blue-100 text-blue-700',
   approved:      'bg-green-100 text-green-700',
-  assigned:      'bg-indigo-100 text-indigo-700',
+  assigned:      'bg-blue-100 text-blue-700',
   rejected:      'bg-red-100 text-red-700',
   in_progress:   'bg-yellow-100 text-yellow-700',
   resolved:      'bg-emerald-100 text-emerald-700',
@@ -70,10 +63,10 @@ function ApprovalModal({ grievance, isOpen, onClose, departments, onSuccess }) {
   };
 
   return (
-    <GlassModal isOpen={isOpen} onClose={onClose} title="✅ Approve Grievance">
+    <GlassModal isOpen={isOpen} onClose={onClose} title="Approve Grievance">
       <div className="space-y-4">
         <div className="glass-card p-3 bg-blue-50/60 text-sm text-blue-800">
-          <strong>{CATEGORY_ICONS[grievance?.category]} {grievance?.title}</strong>
+          <strong>{grievance?.title}</strong>
           <p className="text-xs mt-1 text-blue-600 line-clamp-2">{grievance?.description}</p>
         </div>
 
@@ -101,7 +94,7 @@ function ApprovalModal({ grievance, isOpen, onClose, departments, onSuccess }) {
 
         <div>
           <label className="text-xs font-semibold text-slate-600 block mb-1">Assign Department</label>
-          <select
+          <select aria-label="Assign department"
             className="glass-input w-full text-sm"
             value={form.assignedDepartmentId}
             onChange={e => setForm(f => ({ ...f, assignedDepartmentId: e.target.value }))}
@@ -113,15 +106,15 @@ function ApprovalModal({ grievance, isOpen, onClose, departments, onSuccess }) {
 
         <div>
           <label className="text-xs font-semibold text-slate-600 block mb-1">Priority</label>
-          <select
+          <select aria-label="Priority"
             className="glass-input w-full text-sm"
             value={form.priority}
             onChange={e => setForm(f => ({ ...f, priority: e.target.value }))}
           >
-            <option value="low">🟢 Low</option>
-            <option value="medium">🟡 Medium</option>
-            <option value="high">🟠 High</option>
-            <option value="critical">🔴 Critical</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
           </select>
         </div>
 
@@ -174,10 +167,10 @@ function RejectModal({ grievance, isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <GlassModal isOpen={isOpen} onClose={onClose} title="❌ Reject Grievance">
+    <GlassModal isOpen={isOpen} onClose={onClose} title="Reject Grievance">
       <div className="space-y-4">
         <div className="glass-card p-3 bg-red-50/60 text-sm text-red-800">
-          <strong>{CATEGORY_ICONS[grievance?.category]} {grievance?.title}</strong>
+          <strong>{grievance?.title}</strong>
         </div>
         <div>
           <label className="text-xs font-semibold text-slate-600 block mb-1">Rejection Reason</label>
@@ -316,7 +309,7 @@ export function GovernmentGrievanceQueue() {
           onClick={exportToCSV}
           className="text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-900/30 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
         >
-          📥 Export CSV
+          Export CSV
         </button>
       </div>
 
@@ -331,7 +324,7 @@ export function GovernmentGrievanceQueue() {
             className="w-full pl-3 pr-4 py-2 rounded-lg bg-white/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-blue-400"
           />
         </div>
-        <select
+        <select aria-label="Department"
           value={deptFilter}
           onChange={e => setDeptFilter(e.target.value)}
           className="bg-white/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-slate-850 dark:text-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
@@ -354,7 +347,7 @@ export function GovernmentGrievanceQueue() {
           return (
             <div key={g.id} className="glass-card p-4">
               <div className="flex items-start gap-3">
-                <span className="text-xl">{CATEGORY_ICONS[g.category] || '📋'}</span>
+                <span className="mt-0.5 text-slate-500 dark:text-slate-400"><CategoryIcon category={g.category} /></span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <h4 className="font-bold text-slate-800 dark:text-slate-100 text-sm">{g.title}</h4>
@@ -364,7 +357,7 @@ export function GovernmentGrievanceQueue() {
                     <span className="text-xs text-slate-500 dark:text-slate-400 capitalize">{(g?.category || '').replace(/_/g, ' ')}</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{g.description}</p>
-                  {g.address && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">📍 {g.address}</p>}
+                  {g.address && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">{g.address}</p>}
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {new Date(g.createdAt).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}
                   </p>
@@ -407,13 +400,13 @@ export function GovernmentGrievanceQueue() {
                     </div>
                   )}
                   {g.assignedDepartment && (
-                    <p className="text-xs text-slate-700 dark:text-slate-300">🏢 Assigned to: <strong>{g.assignedDepartment.name}</strong></p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300">Assigned to: <strong>{g.assignedDepartment.name}</strong></p>
                   )}
                   {g.approvedBudget && (
-                    <p className="text-xs text-slate-700 dark:text-slate-300">💰 Budget: <strong>₹{g.approvedBudget.toLocaleString('en-IN')}</strong></p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300">Budget: <strong>₹{g.approvedBudget.toLocaleString('en-IN')}</strong></p>
                   )}
                   {g.estimatedResolutionDays && (
-                    <p className="text-xs text-slate-700 dark:text-slate-300">📅 Est. resolution: <strong>{g.estimatedResolutionDays} days</strong></p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300">Est. resolution: <strong>{g.estimatedResolutionDays} days</strong></p>
                   )}
                   {g.updates?.length > 0 && (
                     <p className="text-xs text-slate-500 dark:text-slate-400">{g.updates.length} status update(s)</p>

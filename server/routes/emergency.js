@@ -236,7 +236,7 @@ router.post('/alerts', authenticate, roleGuard('government', 'admin'), async (re
             where: { phone: { not: null } },
             select: { phone: true },
           });
-          const msg = `🚨 RED ALERT — CivicaX: ${alert.title}. ${alert.evacuationOrder ? 'EVACUATION ORDER IN EFFECT. ' : ''}${alert.description.slice(0, 120)}`;
+          const msg = `RED ALERT — CivicaX: ${alert.title}. ${alert.evacuationOrder ? 'EVACUATION ORDER IN EFFECT. ' : ''}${alert.description.slice(0, 120)}`;
           for (const u of recipients) {
             await sendSMS(u.phone, msg);
           }

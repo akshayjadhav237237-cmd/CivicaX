@@ -106,24 +106,22 @@ export function useWebSocket() {
       addAlert(alert);
       toast.error(`NEW ALERT: ${alert.title}`, {
         duration: 8000,
-        icon: '🚨',
         style: { background: '#EF4444', color: '#fff' },
       });
     });
 
     socket.on('alert:updated', (alert) => {
       updateAlert(alert);
-      toast(`Alert Updated: ${alert.title}`, { icon: '⚠️' });
+      toast(`Alert Updated: ${alert.title}`);
     });
 
     socket.on('zone:status-change', (data) => {
       if (data.type === 'safe_zone_status') {
         const sz = data.safeZone;
-        toast.success(`Relief Camp Update: ${sz.name} is now ${sz.status}`, { icon: '⛺' });
+        toast.success(`Relief Camp Update: ${sz.name} is now ${sz.status}`);
       } else if (data.type === 'threat_level') {
         updateZoneLevel(data.zoneId, data.level);
         toast(`Rain Warning: Zone upgraded to ${data.level.toUpperCase()}`, { 
-          icon: '🌧️',
           style: { border: data.level === 'red' ? '2px solid #EF4444' : 'none' }
         });
       }
@@ -134,7 +132,6 @@ export function useWebSocket() {
         const incidentName = (report?.incidentType || report?.category || 'incident').replace(/_/g, ' ').toUpperCase();
         toast.error(`URGENT SAFETY REPORT: ${incidentName}`, {
           duration: 10000,
-          icon: '🔴',
           style: { outline: '2px solid #DC2626' }
         });
       }
@@ -147,15 +144,15 @@ export function useWebSocket() {
 
     socket.on('notification:new', (notification) => {
       addNotification(notification);
-      toast(notification.title, { icon: '🔔' });
+      toast(notification.title);
     });
 
     // Road closures matter to everyone planning a route.
     socket.on('road:blockage', (c) => {
-      toast(`Road closed: ${c.roadName}${c.alternativeRoute ? ` — use ${c.alternativeRoute}` : ''}`, { icon: '🚧', duration: 8000 });
+      toast(`Road closed: ${c.roadName}${c.alternativeRoute ? ` — use ${c.alternativeRoute}` : ''}`, { duration: 8000 });
     });
     socket.on('road:cleared', (c) => {
-      toast.success(`Road open again: ${c.roadName}`, { icon: '🛣️' });
+      toast.success(`Road open again: ${c.roadName}`);
     });
 
     return socket;

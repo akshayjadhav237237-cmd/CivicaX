@@ -128,7 +128,7 @@ export function RegisterPage() {
         </div>
 
         <div className="pt-2"><SubmitButton loading={submitting} loadingText="Creating account…">Create account</SubmitButton></div>
-        <p className="text-center text-[12px] leading-relaxed text-slate-600">We only use your contact details to send flood and safety alerts.</p>
+        <p className="text-center text-[12px] leading-relaxed text-slate-400">We only use your contact details to send flood and safety alerts.</p>
       </form>
     </AuthShell>
   );

@@ -113,7 +113,7 @@ router.post('/reports', optionalAuth, upload.array('images', 2), async (req, res
             select: { phone: true },
           });
           const location = parsed.data.address || `${parsed.data.latitude.toFixed(4)}, ${parsed.data.longitude.toFixed(4)}`;
-          const msg = `⚠️ URGENT Safety Report — CivicaX: ${report.incidentType.replace('_', ' ')} at ${location}. Immediate response required.`;
+          const msg = `URGENT Safety Report — CivicaX: ${report.incidentType.replace('_', ' ')} at ${location}. Immediate response required.`;
           for (const u of govUsers) {
             await sendSMS(u.phone, msg);
           }

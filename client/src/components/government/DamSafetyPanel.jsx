@@ -42,7 +42,7 @@ export function DamSafetyPanel() {
               <div className="mt-2 grid grid-cols-3 gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
                 <div>
                   <div className="font-bold" style={{ color: 'var(--text-primary)' }}>{Math.round(d.waterLevelPct)}%</div>
-                  storage
+                  <span>Storage</span>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-card)' }}>
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, d.waterLevelPct)}%`, background: d.waterLevelPct > 85 ? '#dc2626' : d.waterLevelPct > 65 ? '#ea580c' : '#2563eb' }} />
                   </div>

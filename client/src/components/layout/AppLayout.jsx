@@ -37,11 +37,15 @@ export function AppLayout() {
 
   return (
     <div className="flex h-[100dvh] overflow-hidden" style={{ background: 'var(--bg-base)' }}>
+      <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-azure-600 focus:px-4 focus:py-2 focus:text-white">
+        Skip to content
+      </a>
       <Sidebar />
 
       <div className="relative flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden md:ml-[var(--sidebar-width)]">
         <TopBar />
-        <main id="main" className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-28 sm:p-6 md:pb-8 lg:p-8">
+        <main id="main" tabIndex={-1} className="outline-none flex-1 overflow-y-auto overflow-x-hidden p-4 pb-28 sm:p-6 md:pb-8 lg:p-8">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 8 }}

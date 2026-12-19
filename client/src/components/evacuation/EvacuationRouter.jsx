@@ -464,7 +464,7 @@ export default function EvacuationRouter({
                 >
                   <Tooltip permanent direction="center" className="custom-hazard-tooltip">
                     <div className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900/90 text-red-300 border border-red-500/50 shadow">
-                      ⚠️ {hazard.name} ({hazard.waterDepthM}m)
+                      {hazard.name} ({hazard.waterDepthM}m)
                     </div>
                   </Tooltip>
                   <Popup>
@@ -523,6 +523,7 @@ export default function EvacuationRouter({
           {/* Citizen Origin Marker (Draggable) */}
           <Marker
             position={[origin.lat, origin.lng]}
+            title="Your location. Drag to move it."
             icon={createCitizenPin(true)}
             draggable={true}
             eventHandlers={{
@@ -545,7 +546,7 @@ export default function EvacuationRouter({
                 </span>
                 <p className="font-bold text-sm text-slate-800 dark:text-slate-100">{origin.name}</p>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  💡 Drag this marker or click the map to re-route from any position.
+                  Drag this marker or click the map to re-route from any position.
                 </p>
               </div>
             </Popup>
@@ -557,6 +558,7 @@ export default function EvacuationRouter({
             return (
               <Marker
                 key={shelter.id}
+                title={shelter.name}
                 position={[shelter.latitude, shelter.longitude]}
                 icon={createShelterPin(isSelected, shelter.status)}
                 eventHandlers={{

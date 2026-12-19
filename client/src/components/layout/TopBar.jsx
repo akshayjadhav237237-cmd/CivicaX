@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useThemeStore } from '../../stores/themeStore';
 import { useSimulationStore } from '../../stores/simulationStore';
 import { useRiskStore, riskMeta } from '../../stores/riskStore';
+import { LanguageToggle } from '../ui/LanguageToggle';
 import { useTranslation } from '../../i18n';
 import { GlassDrawer } from '../ui/GlassDrawer';
 import api from '../../services/api';
@@ -159,7 +160,7 @@ function IconButton({ children, label, className = '', ...props }) {
 // On phones the bottom tab bar's "More" opens the menu, so the top bar has no menu button there.
 export function TopBar() {
   const location = useLocation();
-  const { t, language, toggleLanguage } = useTranslation();
+  const { t } = useTranslation();
   const { isDark, toggleTheme } = useThemeStore();
   const openSimulator = useSimulationStore((s) => s.openSimulator);
   const isSimulationRunning = useSimulationStore((s) => s.isRunning);
@@ -185,6 +186,7 @@ export function TopBar() {
 
   const page = PAGE_TITLES[location.pathname];
   const title = page ? t(page.key, null, page.label) : 'CivicaX';
+  useEffect(() => { document.title = page ? `${title} · CivicaX` : 'CivicaX'; }, [page, title]);
   const meta = riskMeta(risk?.level);
   const list = Array.isArray(notifications) ? notifications : [];
   const closePalette = useCallback(() => setPalette(false), []);
@@ -197,7 +199,7 @@ export function TopBar() {
         <h1 className="min-w-0 truncate text-[17px] font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>{title}</h1>
 
         {risk && (
-          <span className="hidden items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] lg:inline-flex" style={{ borderColor: meta.ring, background: meta.soft, color: meta.color }}
+          <span className="hidden items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] lg:inline-flex" style={{ borderColor: meta.ring, background: meta.soft, color: meta.text }}
             title={`Basin risk ${Math.round(risk.score ?? 0)}/100 · ${risk.status === 'insufficient_data' ? 'limited data' : 'confidence ' + Math.round((risk.confidence ?? 0) * 100) + '%'}`}>
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
             Basin {meta.short.toLowerCase()} · {Math.round(risk.score ?? 0)}
@@ -215,21 +217,19 @@ export function TopBar() {
 
           <button type="button" onClick={openSimulator}
             aria-label="Crisis drill"
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-[12.5px] font-medium transition-colors ${isSimulationRunning ? 'animate-pulse border-red-500 bg-red-600 text-white' : 'border-red-500/30 text-red-500 hover:bg-red-500/10'}`}
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-[12.5px] font-medium transition-colors ${isSimulationRunning ? 'animate-pulse border-red-500 bg-red-600 text-white' : 'border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10'}`}
             title="Run a scripted 60-second crisis drill based on the 2013 Kedarnath flood">
             <Zap className="h-3.5 w-3.5" /><span className="hidden sm:inline">{isSimulationRunning ? 'Drill running' : 'Crisis drill'}</span>
           </button>
 
-          <IconButton label={language === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'} onClick={toggleLanguage}>
-            <span className="text-[12px] font-semibold">{language === 'hi' ? 'EN' : 'हिं'}</span>
-          </IconButton>
+          <LanguageToggle className="text-[var(--text-secondary)] hover:bg-[var(--hover-bg)]" />
           <IconButton label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleTheme}>
             {isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
           </IconButton>
-          <IconButton label="Notifications" onClick={() => { fetchNotifications(); setDrawer(true); }}>
+          <IconButton label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'} onClick={() => { fetchNotifications(); setDrawer(true); }}>
             <Bell className="h-[18px] w-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[9.5px] font-bold text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>
+              <span aria-hidden className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[9.5px] font-bold text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>
             )}
           </IconButton>
         </div>
@@ -241,7 +241,7 @@ export function TopBar() {
         <div className="mb-4 flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--divider)' }}>
           <span className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{unreadCount} unread</span>
           {unreadCount > 0 && (
-            <button type="button" onClick={markAllAsRead} className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-azure-500 hover:text-azure-400">
+            <button type="button" onClick={markAllAsRead} className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-azure-600 hover:text-azure-500 dark:text-azure-400 dark:hover:text-azure-300">
               <CheckCheck className="h-3.5 w-3.5" /> Mark all read
             </button>
           )}

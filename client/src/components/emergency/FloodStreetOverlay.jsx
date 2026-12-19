@@ -36,7 +36,7 @@ function buildTooltipHtml(street) {
   const badgeBg = color || (level === 'critical' ? '#DC2626' : level === 'danger' ? '#EF4444' : level === 'warning' ? '#F97316' : '#FBBF24');
   return `
     <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:system-ui,-apple-system,sans-serif;font-weight:700;">
-      <span style="color:#0f172a">🛣️ ${streetName}</span>
+      <span style="color:#0f172a">${streetName}</span>
       <span style="background:${badgeBg};color:white;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:800;text-transform:uppercase;">
         ${(level || 'ALERT').toUpperCase()}: ${(waterDepthM ?? 0).toFixed(2)}m
       </span>
@@ -59,16 +59,16 @@ function buildPopupHtml(street) {
         <span style="font-size:10px;font-weight:700;color:#64748b;">Micro-Corridor</span>
       </div>
       <h4 style="font-size:13px;font-weight:800;color:#0f172a;margin:0 0 6px 0;line-height:1.3;">
-        🛣️ ${streetName}
+        ${streetName}
       </h4>
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;margin-bottom:4px;">
         <div>
           <span style="color:#64748b;font-size:9px;display:block;text-transform:uppercase;font-weight:600;">Water Depth</span>
-          <strong style="color:${badgeBg};font-size:12px;">🌊 ${(waterDepthM ?? 0).toFixed(2)} m</strong>
+          <strong style="color:${badgeBg};font-size:12px;">${(waterDepthM ?? 0).toFixed(2)} m</strong>
         </div>
         <div>
           <span style="color:#64748b;font-size:9px;display:block;text-transform:uppercase;font-weight:600;">Fill Time</span>
-          <strong style="color:#0f172a;font-size:11px;">⚡ ${fillText}</strong>
+          <strong style="color:#0f172a;font-size:11px;">${fillText}</strong>
         </div>
       </div>
       <div style="font-size:10px;color:#475569;margin-top:4px;">

@@ -144,7 +144,7 @@ export default function ETACountdownBanner({ prediction }) {
                 letterSpacing: '0.02em',
               }}
             >
-              ⚠️ {t('alerts.flood_reaching', { zone: (prediction.zoneName ?? 'YOUR ZONE').toUpperCase(), time: '' }).trim()}
+              {t('alerts.flood_reaching', { zone: (prediction.zoneName ?? 'YOUR ZONE').toUpperCase(), time: '' }).trim()}
             </p>
 
             {/* Countdown */}
@@ -183,7 +183,7 @@ export default function ETACountdownBanner({ prediction }) {
               letterSpacing: '0.03em',
             }}
           >
-            🚨 FLOOD WATER HAS ARRIVED — EVACUATE IMMEDIATELY
+            FLOOD WATER HAS ARRIVED — EVACUATE IMMEDIATELY
           </p>
         )}
       </div>

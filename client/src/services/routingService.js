@@ -747,11 +747,11 @@ export async function calculateSafeEvacuationRoute(
     hazardsAvoided: avoidedHazards,
     clearanceMessage: isRerouted
       ? isOriginInside
-        ? `Immediate high-ground egress active. Safe bypass corridor maintains >${Math.round(minClearanceMeters)}m clearance from ${avoidedHazards[0] || 'Breach Zone'}.`
-        : `Safe corridor skirts ${Math.round(minClearanceMeters)}m outside breached hazard envelope (${avoidedHazards[0] || 'Surge Zone'}).`
+        ? `You are inside the flood area. This route takes you uphill and stays more than ${Math.round(minClearanceMeters)} m from ${avoidedHazards[0] || 'the flooded riverbank'}.`
+        : `This route stays ${Math.round(minClearanceMeters)} m outside the flooded area (${avoidedHazards[0] || 'the flooded riverbank'}).`
       : minClearanceMeters < 40
-      ? `Approaching within ${Math.round(minClearanceMeters)}m of active flood contour. Exercise extreme caution.`
-      : `High-ground escape path maintains >${Math.round(minClearanceMeters)}m safe clearance from all active surge zones.`,
+      ? `This route passes within ${Math.round(minClearanceMeters)} m of the flood edge. Take great care.`
+      : `This route stays more than ${Math.round(minClearanceMeters)} m from every flooded area.`,
   };
 
   // Turn-by-turn guidance advisories

@@ -76,7 +76,10 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Every English phrase has Hindi
+        run: npm run i18n:verify
       - name: Build as GitHub Pages does
         run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_SITE_URL: https://${{ github.repository_owner }}.github.io

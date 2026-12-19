@@ -170,7 +170,7 @@ export function CrisisSimulatorModal() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-red-400">
-                  Evaluator Autonomous Demo Mode
+                  Flood drill: 2013 replay
                 </span>
                 <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-red-500/20 text-red-300 border border-red-500/30">
                   2013 Kedarnath Benchmark
@@ -322,7 +322,7 @@ export function CrisisSimulatorModal() {
               <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 River Capacity
               </div>
-              <div className="text-lg sm:text-xl font-bold font-mono text-purple-400 mt-1">
+              <div className="text-lg sm:text-xl font-bold font-mono text-blue-400 mt-1">
                 {telemetry.riverCap}%
               </div>
               <div className="text-[10px] text-red-400 font-semibold mt-0.5">
@@ -405,23 +405,23 @@ export function CrisisSimulatorModal() {
           </div>
 
           {/* Bilingual Alert Audio / Text Simulation Box */}
-          <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/40 space-y-3">
+          <div className="p-4 rounded-xl bg-blue-950/20 border border-blue-500/40 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-purple-300">
-                <Radio size={14} className="text-purple-400 animate-pulse" />
+              <div className="flex items-center gap-2 text-xs font-bold text-blue-300">
+                <Radio size={14} className="text-blue-400 animate-pulse" />
                 <span>Bilingual Public Broadcast Preview (CAP Standard)</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handlePlayVoiceAlert('en')}
-                  className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Volume2 size={13} />
                   <span>Audio (EN)</span>
                 </button>
                 <button
                   onClick={() => handlePlayVoiceAlert('hi')}
-                  className="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Volume2 size={13} />
                   <span>Audio (हिन्दी)</span>
@@ -431,20 +431,20 @@ export function CrisisSimulatorModal() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-1">
-                <div className="text-[10px] font-bold text-purple-400 uppercase">
+                <div className="text-[10px] font-bold text-blue-400 uppercase">
                   English Alert Feed
                 </div>
                 <p className="text-slate-200 leading-relaxed font-medium">
-                  🚨 <span className="font-bold">CRITICAL WARNING:</span> Mandakini River water level +3.8m above Danger Mark. Breaches confirmed at Riverfront Ghat. Immediate evacuation ordered to Upper Helipad Ridge Safe Haven.
+                  <span className="font-bold">CRITICAL WARNING:</span> Mandakini River water level +3.8m above Danger Mark. Breaches confirmed at Riverfront Ghat. Immediate evacuation ordered to Upper Helipad Ridge Safe Haven.
                 </p>
               </div>
 
               <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-1">
-                <div className="text-[10px] font-bold text-purple-400 uppercase">
+                <div className="text-[10px] font-bold text-blue-400 uppercase">
                   हिंदी आपातकालीन सूचना
                 </div>
                 <p className="text-slate-200 leading-relaxed font-medium">
-                  🚨 <span className="font-bold">अत्यंत गंभीर चेतावनी:</span> मंदाकिनी नदी का जलस्तर खतरे के निशान से 3.8 मीटर ऊपर पहुंचा। रिवरफ्रंट घाट जलमग्न। सभी नागरिक तुरंत ऊपरी हेलीपैड सुरक्षित शिविर की ओर जाएं।
+                  <span className="font-bold">अत्यंत गंभीर चेतावनी:</span> मंदाकिनी नदी का जलस्तर खतरे के निशान से 3.8 मीटर ऊपर पहुंचा। रिवरफ्रंट घाट जलमग्न। सभी नागरिक तुरंत ऊपरी हेलीपैड सुरक्षित शिविर की ओर जाएं।
                 </p>
               </div>
             </div>

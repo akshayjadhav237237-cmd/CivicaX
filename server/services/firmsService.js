@@ -67,13 +67,13 @@ async function pollFIRMS(io) {
     if (hotspots.length > 0) {
       const sample = hotspots[0];
       logger.info(
-        `[FIRMS] ✅ REAL DATA — ${hotspots.length} fire hotspots received from VIIRS SNPP` +
+        `[FIRMS] REAL DATA — ${hotspots.length} fire hotspots received from VIIRS SNPP` +
         ` | Sample: lat=${sample.latitude}, lon=${sample.longitude}` +
         `, confidence=${sample.confidence}, date=${sample.acq_date}` +
         `, brightness=${sample.bright_ti4 || sample.brightness || 'N/A'}K`
       );
     } else {
-      logger.info('[FIRMS] ✅ API connected — 0 hotspots in this time window (normal if no active fires)');
+      logger.info('[FIRMS] API connected — 0 hotspots in this time window (normal if no active fires)');
     }
     // ─────────────────────────────────────────────────────────────────────
 
@@ -102,7 +102,7 @@ async function pollFIRMS(io) {
             longitude: lng,
             severity,
             rawData: spot,
-            situationalDesc: `🔥 Satellite-detected active fire hotspot at (${lat.toFixed(3)}, ${lng.toFixed(3)}). Confidence: ${spot.confidence || 'nominal'}. Brightness: ${brightness.toFixed(0)}K. Detected by ${spot.satellite || 'VIIRS SNPP'} on ${acqDate}. Ground verification required before evacuation orders.`,
+            situationalDesc: `Satellite-detected active fire hotspot at (${lat.toFixed(3)}, ${lng.toFixed(3)}). Confidence: ${spot.confidence || 'nominal'}. Brightness: ${brightness.toFixed(0)}K. Detected by ${spot.satellite || 'VIIRS SNPP'} on ${acqDate}. Ground verification required before evacuation orders.`,
             sourceEventId: sourceId,
             detectedAt: acqDate ? new Date(`${acqDate} ${acqTime.slice(0,2)}:${acqTime.slice(2)}:00`) : new Date(),
             isActive: true,
@@ -129,7 +129,7 @@ async function pollFIRMS(io) {
       }
     }
 
-    if (newCount > 0) logger.info(`[FIRMS] ✅ Saved ${newCount} new hotspots`);
+    if (newCount > 0) logger.info(`[FIRMS] Saved ${newCount} new hotspots`);
     else logger.info('[FIRMS] No new hotspots this cycle');
 
   } catch (err) {

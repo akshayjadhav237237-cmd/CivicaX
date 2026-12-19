@@ -10,6 +10,6 @@ const { seedDatabase } = require('../shared/demoSeed');
 const prisma = new PrismaClient();
 
 seedDatabase(prisma, { log: (m) => console.log(`  ✓ ${m}`) })
-  .then(() => console.log('✅ Seed complete. Demo password: demo1234'))
+  .then(() => console.log('Seed complete. Demo password: demo1234'))
   .catch((e) => { console.error('Seed failed:', e); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());

@@ -147,7 +147,7 @@ const PORT = process.env.PORT || 3001;
 // Only bind listener if run directly (allows supertest / integration test imports)
 if (require.main === module) {
   httpServer.listen(PORT, async () => {
-    logger.info(`🚀 CivicaX server running on port ${PORT}`);
+    logger.info(`CivicaX server running on port ${PORT}`);
 
     // WebSocket handlers
     try { setupSocketHandlers(io); } catch(e) { console.warn('[WS] Socket handler setup failed:', e.message); }
@@ -168,7 +168,7 @@ if (require.main === module) {
 
     // Startup DB connectivity check
     prisma.$queryRaw`SELECT 1`.then(async () => {
-      logger.info('📊 DB Connection: ONLINE');
+      logger.info('DB Connection: ONLINE');
       // Demo accounts must exist as rows so their SOS/reports/grievances can be saved;
       // empty tables get Kedarnath-valley reference data (set SEED_DEMO_DATA=false to skip).
       try {
@@ -181,7 +181,7 @@ if (require.main === module) {
         logger.warn(`[Seed] Skipped: ${seedErr.message}`);
       }
     }).catch((e) => {
-      logger.warn('📊 DB Connection: OFFLINE (Operating in Offline Demo Mode)');
+      logger.warn('DB Connection: OFFLINE (Operating in Offline Demo Mode)');
     });
   });
 }

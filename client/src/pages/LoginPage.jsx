@@ -112,7 +112,7 @@ export function LoginPage() {
           );
         })}
       </div>
-      <p className="mt-3 text-[12px] text-slate-600">Demo accounts share the password <span className="font-mono text-slate-500">{DEMO_PASSWORD}</span>.</p>
+      <p className="mt-3 text-[12px] text-slate-400">Demo accounts share the password <span className="font-mono text-slate-300">{DEMO_PASSWORD}</span>.</p>
     </AuthShell>
   );
 }

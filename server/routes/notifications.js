@@ -10,9 +10,9 @@ const prisma = require('../config/prisma');
 const router = express.Router();
 
 const DEMO_NOTIFICATIONS = [
-  { id: 'notif-1', title: '🚨 Red Alert: Chorabari Outflow Surge', body: 'Immediate mandatory evacuation advisory issued for Kedarnath Temple basin.', isRead: false, createdAt: new Date(Date.now() - 10 * 60 * 1000).toISOString() },
-  { id: 'notif-2', title: '🛣️ Pothole Work Dispatched (CIV-2026-081)', body: 'Roads & Infrastructure team assigned for rapid asphalt cold-mix compaction.', isRead: false, createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString() },
-  { id: 'notif-3', title: '⚠️ Landslide Advisory: Rambara Sector', body: 'Soil saturation reached 82.5%. Trekking route diverted via high ridge path.', isRead: true, createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString() },
+  { id: 'notif-1', title: 'Red Alert: Chorabari Outflow Surge', body: 'Immediate mandatory evacuation advisory issued for Kedarnath Temple basin.', isRead: false, createdAt: new Date(Date.now() - 10 * 60 * 1000).toISOString() },
+  { id: 'notif-2', title: 'Pothole Work Dispatched (CIV-2026-081)', body: 'Roads & Infrastructure team assigned for rapid asphalt cold-mix compaction.', isRead: false, createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString() },
+  { id: 'notif-3', title: 'Landslide Advisory: Rambara Sector', body: 'Soil saturation reached 82.5%. Trekking route diverted via high ridge path.', isRead: true, createdAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString() },
 ];
 
 /**

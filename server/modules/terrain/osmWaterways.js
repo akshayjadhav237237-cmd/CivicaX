@@ -161,7 +161,7 @@ async function fetchMandakiniGeometry() {
     const riverGeometry = elementsToLineString(elements) || MANDAKINI_FALLBACK_FEATURE;
 
     const nodeCount = elements.filter((e) => e.type === 'node').length || MANDAKINI_FALLBACK_COORDS.length;
-    logger.info(`[OSM] ✅ River geometry: ${nodeCount} nodes, LineString OK`);
+    logger.info(`[OSM] River geometry: ${nodeCount} nodes, LineString OK`);
 
     cachedMandakiniGeometry = {
       source: 'overpass',
@@ -214,7 +214,7 @@ async function fetchStreetsNearRiver(riverGeometry) {
     const elements = data.elements || [];
     const roads = elementsToRoadFeatures(elements);
     cachedStreets = roads;
-    logger.info(`[OSM] ✅ Cached ${roads.length} street segments for flood spread`);
+    logger.info(`[OSM] Cached ${roads.length} street segments for flood spread`);
     return roads;
   } catch (err) {
     logger.warn(`[OSM] Street fetch failed, will retry next cycle (${err.message})`);

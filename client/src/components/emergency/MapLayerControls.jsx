@@ -1,11 +1,12 @@
+import { Waves, Mountain, CircleAlert, House, Siren } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 const LAYER_DEFS = [
-  { key: 'floodStreets',  icon: '🌊', label: 'Flood Streets' },
-  { key: 'landslideRisk', icon: '⛰️', label: 'Landslide Risk' },
-  { key: 'alertZones',   icon: '🔴', label: 'Alert Zones' },
-  { key: 'safeZones',    icon: '🏠', label: 'Safe Zones' },
-  { key: 'activeAlerts', icon: '🚨', label: 'Active Alerts' },
+  { key: 'floodStreets',  icon: Waves, label: 'Flood Streets' },
+  { key: 'landslideRisk', icon: Mountain, label: 'Landslide Risk' },
+  { key: 'alertZones',   icon: CircleAlert, label: 'Alert Zones' },
+  { key: 'safeZones',    icon: House, label: 'Safe Zones' },
+  { key: 'activeAlerts', icon: Siren, label: 'Active Alerts' },
 ];
 
 const defaultLayers = {
@@ -77,8 +78,8 @@ export function MapLayerControls({ onChange }) {
             borderBottom: '1px solid var(--divider)',
           }}
         >
-          <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-            {def.icon} {def.label}
+          <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <def.icon className="h-3.5 w-3.5" aria-hidden="true" /> {def.label}
           </span>
 
           <button

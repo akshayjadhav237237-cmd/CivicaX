@@ -38,12 +38,12 @@ function buildSituationalDesc(event, eventType, lat, lng) {
   const srcLabel = event.sources?.map(s => s.id).join(', ') || 'NASA EONET';
   const geo = (lat && lng) ? `at coordinates ${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E` : '';
   const templates = {
-    wildfire: `🔥 Active wildfire detected: "${title}" ${geo}. Monitored via ${srcLabel}. Wind-driven spread possible. Check local advisories and evacuation routes. Population within the fire perimeter should evacuate immediately.`,
-    flood: `🌊 Flood event active: "${title}" ${geo}. Monitored via ${srcLabel}. Downstream areas are at elevated risk. Citizens should avoid low-lying areas and move to high ground. Emergency shelters are being activated.`,
-    severe_storm: `⛈️ Severe storm system: "${title}" ${geo}. Monitored via ${srcLabel}. High wind speeds and heavy rainfall expected. Seek shelter immediately and stay indoors. Waterways may overflow.`,
-    landslide: `⛰️ Landslide risk: "${title}" ${geo}. Monitored via ${srcLabel}. Saturated soil conditions detected. Do not travel through ghat or hilly sections. Downhill structures should be evacuated as a precaution.`,
-    volcanic: `🌋 Volcanic activity: "${title}" ${geo}. Monitored via ${srcLabel}. Ash fall and lava flow risk. Follow official exclusion zone advisories immediately.`,
-    natural_event: `🛰️ Natural event monitored: "${title}" ${geo}. Data source: ${srcLabel}. Monitoring is ongoing. Citizens should follow local authority advisories.`
+    wildfire: `Active wildfire detected: "${title}" ${geo}. Monitored via ${srcLabel}. Wind-driven spread possible. Check local advisories and evacuation routes. Population within the fire perimeter should evacuate immediately.`,
+    flood: `Flood event active: "${title}" ${geo}. Monitored via ${srcLabel}. Downstream areas are at elevated risk. Citizens should avoid low-lying areas and move to high ground. Emergency shelters are being activated.`,
+    severe_storm: `Severe storm system: "${title}" ${geo}. Monitored via ${srcLabel}. High wind speeds and heavy rainfall expected. Seek shelter immediately and stay indoors. Waterways may overflow.`,
+    landslide: `Landslide risk: "${title}" ${geo}. Monitored via ${srcLabel}. Saturated soil conditions detected. Do not travel through ghat or hilly sections. Downhill structures should be evacuated as a precaution.`,
+    volcanic: `Volcanic activity: "${title}" ${geo}. Monitored via ${srcLabel}. Ash fall and lava flow risk. Follow official exclusion zone advisories immediately.`,
+    natural_event: `Natural event monitored: "${title}" ${geo}. Data source: ${srcLabel}. Monitoring is ongoing. Citizens should follow local authority advisories.`
   };
   return templates[eventType] || templates.natural_event;
 }
@@ -139,7 +139,7 @@ async function pollEONET(io) {
     }
 
     if (newCount > 0) {
-      logger.info(`[EONET] ✅ Saved ${newCount} new events to database`);
+      logger.info(`[EONET] Saved ${newCount} new events to database`);
     } else {
       logger.info('[EONET] No new events this cycle');
     }

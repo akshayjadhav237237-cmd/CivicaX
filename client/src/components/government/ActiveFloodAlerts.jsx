@@ -1,3 +1,4 @@
+import { CheckCircle2, Waves } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { GlassCard } from '../ui/GlassCard';
@@ -61,7 +62,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
   if (meta.total === 0) {
     return (
       <div className="glass-card p-6 flex flex-col items-center justify-center gap-3">
-        <span style={{ fontSize: 40 }}>✅</span>
+        <CheckCircle2 className="h-10 w-10 text-green-600" aria-hidden="true" />
         <h3 className="font-bold text-green-700 dark:text-green-300">All Clear — No Active Flood Emergencies</h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">All zones within safe flood parameters.</p>
       </div>
@@ -74,7 +75,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-          <span>🌊</span> Active Flood Emergencies
+          <Waves className="h-5 w-5 text-red-500" aria-hidden="true" /> Active Flood Emergencies
         </h3>
         <div className="flex gap-2">
           {meta.orange > 0 && (
@@ -137,7 +138,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
             {/* Resources row */}
             {rn && (
               <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-1">
-                🚤 {rn.rescueBoats} boats &nbsp;·&nbsp; 🚑 {rn.ambulances} ambulances &nbsp;·&nbsp; 📦 {(rn.reliefKits ?? 0).toLocaleString()} kits
+                {rn.rescueBoats} boats &nbsp;·&nbsp; {rn.ambulances} ambulances &nbsp;·&nbsp; {(rn.reliefKits ?? 0).toLocaleString()} kits
               </p>
             )}
 
@@ -146,7 +147,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
               onClick={() => onDispatch({ event: item, resources: item.resourcesNeeded })}
               className="mt-3 w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition-colors shadow-sm cursor-pointer"
             >
-              🚨 Dispatch Resources
+              Dispatch Resources
             </button>
 
             {/* Collapsible Briefing Section */}
@@ -166,7 +167,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
                   >
                     ▶
                   </span>
-                  📋 Official Situation Report
+                  Situation report
                 </button>
                 {expandedBriefings[item._id ?? idx] && (
                   <div
@@ -179,7 +180,7 @@ export default function ActiveFloodAlerts({ onDispatch }) {
                     className="backdrop-blur-sm mt-2 rounded-lg bg-slate-50/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 border border-l-0 border-slate-200/50 dark:border-slate-800"
                   >
                     <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 select-none">
-                      AI Generated • GPT-4o • {item.createdAt ? new Date(item.createdAt).toLocaleString() : 'N/A'}
+                      Briefing · {item.createdAt ? new Date(item.createdAt).toLocaleString() : 'N/A'}
                     </div>
                     <div className="whitespace-pre-wrap leading-relaxed">{item.governmentBriefing}</div>
                   </div>

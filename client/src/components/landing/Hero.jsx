@@ -265,7 +265,6 @@ export function Hero({ dark = true }) {
             onKeyUp={onKey(false)}
             onPointerDown={start}
             className={`lp-glass pointer-events-auto group relative flex max-w-[440px] items-center gap-3.5 self-start overflow-hidden rounded-2xl border py-2.5 pl-2.5 pr-5 text-left transition-shadow ${isHolding ? 'shadow-[0_0_0_4px_rgba(76,141,255,0.25)]' : ''}`}
-            aria-label="Press and hold to intensify the storm"
           >
             {/* rain streaks inside the button while held */}
             {isHolding && !reduce && (

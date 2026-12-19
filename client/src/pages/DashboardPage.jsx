@@ -77,7 +77,7 @@ function RiskHero() {
         <div className="flex items-center gap-3" style={{ color: 'var(--text-muted)' }}>
           {status === 'error' ? <AlertTriangle className="h-5 w-5" /> : <RefreshCw className="h-5 w-5 animate-spin" />}
           <span className="text-[14px]">{status === 'error' ? 'The live risk feed is unreachable right now.' : 'Loading the latest basin assessment…'}</span>
-          {status === 'error' && <button type="button" onClick={() => fetchRisk({ force: true })} className="ml-auto text-[13px] font-medium text-azure-500">Retry</button>}
+          {status === 'error' && <button type="button" onClick={() => fetchRisk({ force: true })} className="ml-auto text-[13px] font-medium text-azure-600 dark:text-azure-400">Retry</button>}
         </div>
       </Panel>
     );
@@ -96,7 +96,7 @@ function RiskHero() {
           <div className="mt-4 flex items-end gap-4">
             <div className="font-mono text-[64px] font-medium leading-none tabular-nums" style={{ color: 'var(--text-primary)' }}>{score}</div>
             <div className="pb-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold" style={{ color: meta.color, background: meta.soft, boxShadow: `inset 0 0 0 1px ${meta.ring}` }}>
+              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold" style={{ color: meta.text, background: meta.soft, boxShadow: `inset 0 0 0 1px ${meta.ring}` }}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />{meta.label}
               </span>
               <div className="mt-1.5 text-[12px]" style={{ color: 'var(--text-muted)' }}>risk score / 100</div>
@@ -129,7 +129,7 @@ function RiskHero() {
           <div className="mt-3 grid grid-cols-3 gap-2.5">
             {[
               [Gauge, 'Confidence', `${Math.round((risk.confidence ?? 0) * 100)}%`],
-              [Waves, 'Driver', risk.driver === 'hydraulic' ? 'River load' : 'Weather'],
+              [Waves, 'Main cause', risk.driver === 'hydraulic' ? 'River load' : 'Weather'],
               [Users, 'People exposed', fmt(risk.populationAtRisk)],
             ].map(([Icon, l, v]) => (
               <div key={l} className="rounded-2xl border px-3.5 py-3" style={{ borderColor: 'var(--bg-card-border)' }}>
@@ -159,7 +159,7 @@ function RiverProfile() {
   if (!zones.length) return null;
   return (
     <Panel>
-      <PanelHeader title="River profile" hint="Kedarnath (3,540 m) to Sonprayag (1,810 m) · peak flow vs. channel capacity" action={<Link to="/emergency" className="text-[12.5px] font-medium text-azure-500 hover:text-azure-400">Map →</Link>} />
+      <PanelHeader title="River profile" hint="Kedarnath (3,540 m) to Sonprayag (1,810 m) · peak flow vs. channel capacity" action={<Link to="/emergency" className="text-[12.5px] font-medium text-azure-600 hover:text-azure-500 dark:text-azure-400 dark:hover:text-azure-300">Map →</Link>} />
       <div className="grid grid-cols-2 gap-2.5 p-5 sm:grid-cols-3 lg:grid-cols-5">
         {zones.map((z, i) => {
           const m = riskMeta(z.level);
@@ -167,15 +167,15 @@ function RiverProfile() {
           return (
             <Link key={z.id} to={`/emergency?zone=${encodeURIComponent(z.id)}`} className="group rounded-2xl border p-3.5 transition-colors hover:bg-[var(--hover-bg)]" style={{ borderColor: 'var(--bg-card-border)' }}>
               <div className="flex items-center justify-between">
-                <span className="grid h-7 w-7 place-items-center rounded-full text-[12px] font-semibold" style={{ color: m.color, background: m.soft, boxShadow: `inset 0 0 0 1px ${m.ring}` }}>{z.code}</span>
-                <span className="text-[11px] font-medium" style={{ color: m.color }}>{m.short}</span>
+                <span className="grid h-7 w-7 place-items-center rounded-full text-[12px] font-semibold" style={{ color: m.text, background: m.soft, boxShadow: `inset 0 0 0 1px ${m.ring}` }}>{z.code}</span>
+                <span className="text-[11px] font-medium" style={{ color: m.text }}>{m.short}</span>
               </div>
               <div className="mt-2.5 truncate text-[13px] font-medium" style={{ color: 'var(--text-primary)' }} title={z.name}>{z.name}</div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--divider)' }}>
-                <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: pct >= 100 ? m.color : 'var(--color-primary)' }} />
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: pct >= 100 ? m.text : 'var(--color-primary)' }} />
               </div>
-              <div className="mt-2 font-mono text-[15px] tabular-nums" style={{ color: pct >= 100 ? m.color : 'var(--text-primary)' }}>{pct}%<span className="ml-1 font-sans text-[11px]" style={{ color: 'var(--text-muted)' }}>of capacity</span></div>
-              <div className="mt-0.5 text-[11.5px]" style={{ color: z.depthAtZoneM > 0 ? m.color : 'var(--text-muted)' }}>
+              <div className="mt-2 font-mono text-[15px] tabular-nums" style={{ color: pct >= 100 ? m.text : 'var(--text-primary)' }}>{pct}%<span className="ml-1 font-sans text-[11px]" style={{ color: 'var(--text-muted)' }}>of capacity</span></div>
+              <div className="mt-0.5 text-[11.5px]" style={{ color: z.depthAtZoneM > 0 ? m.text : 'var(--text-muted)' }}>
                 {z.depthAtZoneM > 0 ? `${z.depthAtZoneM.toFixed(2)} m flood depth` : i === 0 ? `peak in ${z.timeToPeakMin} min` : `wave +${z.waveEtaMin} min`}
               </div>
             </Link>
@@ -255,7 +255,7 @@ function ActiveAlerts() {
   const list = Array.isArray(activeAlerts) ? activeAlerts.slice(0, 4) : [];
   return (
     <Panel className="flex flex-col">
-      <PanelHeader title="Active alerts" action={<Link to="/alerts" className="text-[12.5px] font-medium text-azure-500 hover:text-azure-400">History →</Link>} />
+      <PanelHeader title="Active alerts" action={<Link to="/alerts" className="text-[12.5px] font-medium text-azure-600 hover:text-azure-500 dark:text-azure-400 dark:hover:text-azure-300">History →</Link>} />
       <div className="flex-1 p-3">
         {list.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 py-10 text-center">

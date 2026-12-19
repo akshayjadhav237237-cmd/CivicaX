@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion';
 import { Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
 import { Magnetic } from './interactive';
 import { useAuthStore } from '../../stores/authStore';
 import { Logo } from '../brand/Logo';
 import { useThemeStore } from '../../stores/themeStore';
+import { LanguageToggle } from '../ui/LanguageToggle';
 
 export { Logo } from '../brand/Logo';
 
@@ -16,7 +17,7 @@ const LINKS = [
   { href: '#roles', label: 'Roles' },
 ];
 
-export function LandingNav() {
+export function LandingNav({ links = LINKS }) {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -44,14 +45,13 @@ export function LandingNav() {
         <Link to="/" aria-label="CivicaX home" className="text-lp-fg"><Logo /></Link>
 
         <div className="hidden items-center gap-1 md:flex">
-          {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="rounded-full px-3.5 py-2 text-[14px] text-lp-muted transition-colors hover:bg-lp-ink/[0.06] hover:text-lp-fg">
-              {l.label}
-            </a>
+          {links.map((l) => (
+            <NavItem key={l.href || l.to} link={l} className="rounded-full px-3.5 py-2 text-[14px] text-lp-muted transition-colors hover:bg-lp-ink/[0.06] hover:text-lp-fg" />
           ))}
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
+          <LanguageToggle className="text-lp-muted hover:bg-lp-ink/[0.06] hover:text-lp-fg" />
           <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           {isAuthenticated ? (
             <Magnetic strength={0.2}>
@@ -72,6 +72,7 @@ export function LandingNav() {
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
+          <LanguageToggle className="text-lp-muted hover:bg-lp-ink/[0.06] hover:text-lp-fg" />
           <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           <button type="button" onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full text-lp-fg" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -85,8 +86,8 @@ export function LandingNav() {
             initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
             className="lp-glass absolute inset-x-3 top-[70px] rounded-3xl border p-3 md:hidden"
           >
-            {LINKS.map((l) => (
-              <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 text-[15px] text-lp-text hover:bg-lp-ink/[0.05]">{l.label}</a>
+            {links.map((l) => (
+              <NavItem key={l.href || l.to} link={l} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 text-[15px] text-lp-text hover:bg-lp-ink/[0.05]" />
             ))}
             <div className="mt-2 grid grid-cols-2 gap-2 border-t border-lp-ink/10 pt-3">
               {isAuthenticated ? (
@@ -102,6 +103,16 @@ export function LandingNav() {
         )}
       </AnimatePresence>
     </header>
+  );
+}
+
+/** In-page anchors on the home page, router links on the other public pages. */
+function NavItem({ link, ...props }) {
+  if (!link.to) return <a href={link.href} {...props}>{link.label}</a>;
+  return (
+    <NavLink to={link.to} {...props} className={({ isActive }) => `${props.className}${isActive ? ' !text-lp-fg' : ''}`}>
+      {link.label}
+    </NavLink>
   );
 }
 

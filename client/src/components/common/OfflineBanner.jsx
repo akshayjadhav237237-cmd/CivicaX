@@ -73,7 +73,7 @@ export function OfflineBanner() {
             </span>
             <Wifi className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="font-semibold text-emerald-100">Satellite & Cellular Link Restored</span>
-            <span className="hidden md:inline text-emerald-300/80">— Resynchronizing live telemetry and hydrologic models.</span>
+            <span className="hidden md:inline text-emerald-300/80">— Updating to the latest data.</span>
           </div>
           <button
             onClick={() => setShowRestoredNotice(false)}
@@ -204,7 +204,7 @@ export function OfflineBanner() {
           >
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden sm:inline">Survival & Shelters</span>
-            <span className="sm:hidden">Protocol</span>
+            <span className="sm:hidden">What to do</span>
             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
 
@@ -287,7 +287,7 @@ export function OfflineBanner() {
               <div className="p-3.5 rounded-xl bg-slate-950/70 border border-amber-500/30 space-y-2">
                 <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs sm:text-sm">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Flash Flood Action Protocol (Offline Instructions)</span>
+                  <span>What to do in a flash flood</span>
                 </div>
                 <div className="text-xs text-slate-300 space-y-1.5">
                   <p>

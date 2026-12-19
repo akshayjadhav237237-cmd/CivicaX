@@ -26,7 +26,7 @@ const SERVICE_TYPES = [
   { id: 'police',       label: 'Police',        icon: Shield,       color: 'bg-blue-100 text-blue-700 border-blue-300' },
   { id: 'fire',         label: 'Fire Brigade',  icon: Flame,        color: 'bg-orange-100 text-orange-700 border-orange-300' },
   { id: 'rescue',       label: 'Rescue Team',   icon: Wrench,       color: 'bg-green-100 text-green-700 border-green-300' },
-  { id: 'medical',      label: 'Medical Unit',  icon: HeartPulse,   color: 'bg-purple-100 text-purple-700 border-purple-300' },
+  { id: 'medical',      label: 'Medical Unit',  icon: HeartPulse,   color: 'bg-blue-100 text-blue-700 border-blue-300' },
   { id: 'flood_rescue', label: 'Flood Rescue',  icon: Waves,        color: 'bg-cyan-100 text-cyan-700 border-cyan-300' },
 ];
 
@@ -105,7 +105,7 @@ export function GovernmentDispatchModal({ isOpen, onClose, sourceEvent = null, o
   };
 
   return (
-    <GlassModal isOpen={isOpen} onClose={onClose} title="🚨 Emergency Service Dispatch">
+    <GlassModal isOpen={isOpen} onClose={onClose} title="Emergency Service Dispatch">
       <div className="space-y-5 max-h-[80vh] overflow-y-auto pr-1">
         {sourceEvent && (
           <div className="glass-card p-3 bg-orange-50/60 border-orange-200 text-xs text-orange-700">
@@ -150,14 +150,14 @@ export function GovernmentDispatchModal({ isOpen, onClose, sourceEvent = null, o
           </div>
           <div>
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Priority</label>
-            <select
+            <select aria-label="Priority"
               value={form.priority}
               onChange={e => setForm(f => ({ ...f, priority: e.target.value }))}
               className="glass-input w-full text-sm cursor-pointer"
             >
-              <option value="immediate">🔴 Immediate</option>
-              <option value="high">🟠 High</option>
-              <option value="standard">🟢 Standard</option>
+              <option value="immediate">Immediate</option>
+              <option value="high">High</option>
+              <option value="standard">Standard</option>
             </select>
           </div>
         </div>
@@ -189,11 +189,11 @@ export function GovernmentDispatchModal({ isOpen, onClose, sourceEvent = null, o
             >
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
               <MapPinSelector onPin={handlePin}/>
-              {pinPosition && <Marker position={pinPosition}/>}
+              {pinPosition && <Marker position={pinPosition} title="Dispatch location"/>}
             </MapContainer>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono font-medium">
-            📍 {form.destinationLat.toFixed(4)}°N, {form.destinationLng.toFixed(4)}°E
+            {form.destinationLat.toFixed(4)}°N, {form.destinationLng.toFixed(4)}°E
           </p>
         </div>
 
@@ -218,7 +218,7 @@ export function GovernmentDispatchModal({ isOpen, onClose, sourceEvent = null, o
             disabled={isSubmitting || !form.serviceType}
             className="flex-1 flex items-center justify-center gap-2"
           >
-            {isSubmitting ? <><Loader2 size={14} className="animate-spin"/> Dispatching...</> : '🚨 Confirm Dispatch'}
+            {isSubmitting ? <><Loader2 size={14} className="animate-spin"/> Dispatching...</> : 'Confirm Dispatch'}
           </GlassButton>
         </div>
       </div>

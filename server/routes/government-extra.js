@@ -257,7 +257,7 @@ router.put('/grievances/:id/approve', govGuard, async (req, res) => {
       data: {
         userId: grievance.submittedById,
         type: 'grievance_approved',
-        title: '✅ Your Grievance Was Approved',
+        title: 'Your Grievance Was Approved',
         body: `A budget of ₹${parsed.data.approvedBudget.toLocaleString('en-IN')} has been approved. Assigned to ${dept.name}. Expected resolution in ${parsed.data.estimatedResolutionDays} days.`,
       }
     });
@@ -273,7 +273,7 @@ router.put('/grievances/:id/approve', govGuard, async (req, res) => {
           select: { phone: true },
         });
         if (citizen?.phone) {
-          const msg = `✅ CivicaX Grievance Update: Your grievance "${grievance.title ?? 'submission'}" has been approved. Budget: ₹${parsed.data.approvedBudget.toLocaleString('en-IN')}. Assigned to ${dept.name}. Expected resolution: ${parsed.data.estimatedResolutionDays} days.`;
+          const msg = `CivicaX Grievance Update: Your grievance "${grievance.title ?? 'submission'}" has been approved. Budget: ₹${parsed.data.approvedBudget.toLocaleString('en-IN')}. Assigned to ${dept.name}. Expected resolution: ${parsed.data.estimatedResolutionDays} days.`;
           await sendSMS(citizen.phone, msg);
         }
       } catch (smsErr) {
@@ -321,7 +321,7 @@ router.put('/grievances/:id/reject', govGuard, async (req, res) => {
       data: {
         userId: grievance.submittedById,
         type: 'grievance_rejected',
-        title: '❌ Your Grievance Was Reviewed',
+        title: 'Your Grievance Was Reviewed',
         body: `Status: Rejected. Reason: ${reason}`,
       }
     });

@@ -88,7 +88,7 @@ export const SIMULATION_STAGES = [
     description: 'Dual-language mobile push, SMS, and acoustic sirens broadcast across Kedarnath Basin with immediate life-safety evacuation directions.',
     descriptionHi: 'केदारनाथ घाटी में मोबाइल एसएमएस, पुश नोटिफिकेशन व सायरन द्वारा अंग्रेजी और हिंदी में आपातकालीन चेतावनी प्रसारित।',
     tier: 'BROADCASTING',
-    badgeColor: 'bg-purple-600 text-white',
+    badgeColor: 'bg-blue-600 text-white',
     telemetry: {
       rainfall: 85.0,
       soilSaturation: 89.0,
@@ -150,8 +150,7 @@ export const useSimulationStore = create((set, get) => ({
       },
     });
 
-    toast('⚡ Evaluator Crisis Simulation Started: 2013 Kedarnath Benchmark', {
-      icon: '🌩️',
+    toast('Drill started: a replay of the June 2013 Kedarnath flood', {
       duration: 4000,
       style: { background: '#1E293B', color: '#F8FAFC', border: '1px solid #3B82F6' },
     });
@@ -197,7 +196,7 @@ export const useSimulationStore = create((set, get) => ({
       },
     });
 
-    toast.success('Simulation reset to live baseline telemetry.');
+    toast.success('Drill ended. Back to live data.');
   },
 
   jumpToStage: (stageIndex) => {
@@ -226,9 +225,8 @@ export const useSimulationStore = create((set, get) => ({
           isRunning: false,
           timerRef: null,
         });
-        toast.success('🎉 60-Second Autonomous Crisis Simulation Loop Completed!', {
+        toast.success('Drill finished.', {
           duration: 6000,
-          icon: '✅',
         });
         return;
       }
@@ -279,7 +277,7 @@ export const useSimulationStore = create((set, get) => ({
     if (!stage) return;
 
     if (stageIdx === 0) {
-      toast.error('🛰️ [STAGE 1] NASA GPM: 142 mm/h Cloudburst Detected! Alert: CRITICAL', {
+      toast.error('Drill step 1 of 5: cloudburst, 142 mm of rain an hour. Alert level: critical', {
         duration: 4000,
       });
       // Inject alert into alert store
@@ -295,27 +293,24 @@ export const useSimulationStore = create((set, get) => ({
         });
       } catch { /* best effort */ }
     } else if (stageIdx === 1) {
-      toast.error("🌊 [STAGE 2] Manning Spike: Velocity 9.56 m/s! Discharge 2,840 m³/s — Breach!", {
+      toast.error("Drill step 2 of 5: the river runs at 9.6 m/s and 2,840 m³/s and breaks its banks", {
         duration: 4000,
       });
       try {
         useAlertStore.getState().updateZoneLevel?.('zone-mandakini-ghat-001', 'red');
       } catch { /* best effort */ }
     } else if (stageIdx === 2) {
-      toast.success('🧭 [STAGE 3] Evacuation Router: Mandakini Breach Avoided. Ridge Detour Generated!', {
+      toast.success('Drill step 3 of 5: evacuation routes now avoid the flooded riverbank', {
         duration: 4500,
-        icon: '🛡️',
       });
     } else if (stageIdx === 3) {
-      toast('📋 [STAGE 4] NDMA SITREP Compiled: 6 Wards Impacted, 9,480 Evacuated', {
+      toast('Drill step 4 of 5: situation report drafted: 6 wards hit, 9,480 people moved', {
         duration: 4000,
-        icon: '📑',
         style: { background: '#1E3A8A', color: '#fff' },
       });
     } else if (stageIdx === 4) {
-      toast('📢 [STAGE 5] Dual-Language CAP Emergency Alert Broadcasted (EN + हिन्दी)', {
+      toast('Drill step 5 of 5: warning sent in English and Hindi', {
         duration: 5000,
-        icon: '🚨',
         style: { background: '#581C87', color: '#fff' },
       });
     }

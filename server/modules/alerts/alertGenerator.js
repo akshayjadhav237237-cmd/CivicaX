@@ -143,7 +143,7 @@ async function processRiskResult(riskResult, io) {
         },
       });
       snapshotId = snapshot.id;
-      logger.info(`[AlertGenerator] ✅ FloodSnapshot saved: ID=${snapshot.id} Score=${score} Level=${level}`);
+      logger.info(`[AlertGenerator] FloodSnapshot saved: ID=${snapshot.id} Score=${score} Level=${level}`);
     } catch (dbErr) {
       logger.debug('[AlertGenerator] Database offline, snapshot stored in memory.');
     }
@@ -167,8 +167,8 @@ async function processRiskResult(riskResult, io) {
             zoneId,
             level,
             title: level === 'red'
-              ? `🚨 CRITICAL FLOOD RISK — Mandakini Basin (Score: ${score}/100)`
-              : `⚠️ Elevated Flood Alert — Mandakini Basin (Score: ${score}/100)`,
+              ? `CRITICAL FLOOD RISK — Mandakini Basin (Score: ${score}/100)`
+              : `Elevated Flood Alert — Mandakini Basin (Score: ${score}/100)`,
             description: `[${PIPELINE_ALERT_SOURCE}] ${recommendation}`,
             evacuationOrder: level === 'red',
             isActive: true,
@@ -177,7 +177,7 @@ async function processRiskResult(riskResult, io) {
           include: { zone: true },
         });
 
-        logger.info(`[AlertGenerator] 🚨 EmergencyAlert created: ${alert.title}`);
+        logger.info(`[AlertGenerator] EmergencyAlert created: ${alert.title}`);
         _lastAlertedLevel = level;
         if (io) io.emit('alert:new', alert);
       } catch (_) {
@@ -246,7 +246,7 @@ async function processRiskResult(riskResult, io) {
       updatedAt: computedAt,
     });
 
-    logger.info(`[AlertGenerator] ✅ WebSocket events emitted (flood:risk-update, satellite:rainfall-update, zone:flood-level)`);
+    logger.info(`[AlertGenerator] WebSocket events emitted (flood:risk-update, satellite:rainfall-update, zone:flood-level)`);
   }
 }
 

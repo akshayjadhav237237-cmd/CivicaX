@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { AlertCircle, Eye, EyeOff, Loader2, ArrowLeft, Check } from 'lucide-react';
 import { Logo } from '../brand/Logo';
+import { LanguageToggle } from '../ui/LanguageToggle';
 import { useLiveRisk, timeAgo } from '../landing/useLiveRisk';
 import { LEVEL_STYLE, finePointer } from '../landing/interactive';
 
@@ -79,7 +80,10 @@ export function AuthShell({ title, subtitle, children, footer, back = { to: '/',
           <Link to={back.to} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] text-slate-400 transition-colors hover:text-white">
             <ArrowLeft className="h-4 w-4" />{back.label}
           </Link>
-          <Link to="/" className="text-white lg:hidden" aria-label="CivicaX home"><Logo /></Link>
+          <div className="flex items-center gap-2">
+            <Link to="/" className="text-white lg:hidden" aria-label="CivicaX home"><Logo /></Link>
+            <LanguageToggle className="text-slate-400 hover:bg-white/[0.06] hover:text-white" />
+          </div>
         </div>
         <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
@@ -88,7 +92,7 @@ export function AuthShell({ title, subtitle, children, footer, back = { to: '/',
             <div className="mt-8">{children}</div>
           </motion.div>
         </main>
-        {footer && <div className="mx-auto w-full max-w-[420px] pb-2 text-center text-[14px] text-slate-500">{footer}</div>}
+        {footer && <div className="mx-auto w-full max-w-[420px] pb-2 text-center text-[14px] text-slate-400">{footer}</div>}
       </div>
     </div>
   );
@@ -114,7 +118,7 @@ export const Field = forwardRef(function Field({ label, icon: Icon, error, hint,
           type={isPassword && show ? 'text' : type}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-          className={`h-12 w-full rounded-xl border-0 bg-transparent text-[15px] text-white shadow-none outline-none focus:shadow-none placeholder:text-slate-600 disabled:opacity-60 ${Icon ? 'pl-10' : 'pl-4'} ${isPassword ? 'pr-11' : 'pr-4'}`}
+          className={`h-12 w-full rounded-xl border-0 bg-transparent text-[15px] text-white shadow-none outline-none focus:shadow-none placeholder:text-slate-500 disabled:opacity-60 ${Icon ? 'pl-10' : 'pl-4'} ${isPassword ? 'pr-11' : 'pr-4'}`}
           {...props}
         />
         {isPassword && (
@@ -127,7 +131,7 @@ export const Field = forwardRef(function Field({ label, icon: Icon, error, hint,
         {error ? (
           <motion.p key="e" id={`${id}-err`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-1.5 text-[12.5px] text-red-400">{error}</motion.p>
         ) : hint ? (
-          <p id={`${id}-hint`} className="mt-1.5 text-[12.5px] text-slate-500">{hint}</p>
+          <p id={`${id}-hint`} className="mt-1.5 text-[12.5px] text-slate-400">{hint}</p>
         ) : null}
       </AnimatePresence>
     </div>
@@ -197,7 +201,7 @@ export function PasswordStrength({ password }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
         {checks.map((c) => (
-          <span key={c.label} className={`flex items-center gap-1 transition-colors ${c.ok ? 'text-emerald-400' : 'text-slate-500'}`}>
+          <span key={c.label} className={`flex items-center gap-1 transition-colors ${c.ok ? 'text-emerald-400' : 'text-slate-400'}`}>
             <Check className={`h-3 w-3 ${c.ok ? 'opacity-100' : 'opacity-30'}`} />{c.label}
           </span>
         ))}
@@ -209,7 +213,7 @@ export function PasswordStrength({ password }) {
 
 export function Divider({ children }) {
   return (
-    <div className="my-7 flex items-center gap-3 text-[11.5px] uppercase tracking-[0.14em] text-slate-600">
+    <div className="my-7 flex items-center gap-3 text-[11.5px] uppercase tracking-[0.14em] text-slate-400">
       <span className="h-px flex-1 bg-white/[0.07]" />{children}<span className="h-px flex-1 bg-white/[0.07]" />
     </div>
   );

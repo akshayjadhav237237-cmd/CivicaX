@@ -175,7 +175,7 @@ export function SafetyPage() {
         </div>
         <div className="flex items-center gap-2">
           <Filter size={16} className="text-slate-400 dark:text-slate-500" />
-          <select 
+          <select aria-label="Report type"
             className="bg-white/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-slate-850 dark:text-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none cursor-pointer"
             value={typeFilter}
             onChange={e => setTypeFilter(e.target.value)}
@@ -190,7 +190,7 @@ export function SafetyPage() {
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <select 
+          <select aria-label="Urgency"
             className="bg-white/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-slate-850 dark:text-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none cursor-pointer"
             value={urgencyFilter}
             onChange={e => setUrgencyFilter(e.target.value)}
@@ -334,7 +334,7 @@ export function SafetyPage() {
       <GlassModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Report Safety Threat" size="md">
         <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl mb-6 text-sm flex gap-3">
           <AlertTriangle className="shrink-0 mt-0.5" size={20} />
-          <p><strong>Note:</strong> False reporting during emergencies is a punishable offense. AI credibility scoring and GPS verification are active.</p>
+          <p><strong>Note:</strong> False reporting during an emergency is a punishable offence. A report is marked verified only after three other people confirm it.</p>
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <GlassSelect

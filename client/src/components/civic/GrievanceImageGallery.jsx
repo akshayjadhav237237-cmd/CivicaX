@@ -1,5 +1,13 @@
 import { useState, useEffect } from 'react';
 
+// A photo that fails to load shows a plain grey tile, never a stand-in picture
+const MISSING = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#94a3b8" fill-opacity=".18"/><path d="M28 30h24v20H28z M32 46l6-7 5 5 3-3 5 5" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/><path d="M24 24l32 32" stroke="#64748b" stroke-width="2"/></svg>')}`;
+function showMissing(e) {
+  e.currentTarget.onerror = null;
+  e.currentTarget.src = MISSING;
+  e.currentTarget.alt = 'Photo could not be loaded';
+}
+
 export function GrievanceImageGallery({ images = [] }) {
   const [selectedIdx, setSelectedIdx] = useState(null);
 
@@ -37,10 +45,7 @@ export function GrievanceImageGallery({ images = [] }) {
               src={img}
               alt={`Grievance attachment ${idx + 1}`}
               className="w-full h-full object-cover"
-              onError={(e) => {
-                // simple fallback in case image fails to load
-                e.target.src = 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80';
-              }}
+              onError={showMissing}
             />
           </div>
         ))}
@@ -99,9 +104,7 @@ export function GrievanceImageGallery({ images = [] }) {
               src={images[selectedIdx]}
               alt={`Grievance attachment large ${selectedIdx + 1}`}
               className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
-              onError={(e) => {
-                e.target.src = 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80';
-              }}
+              onError={showMissing}
             />
             {/* Info and Counter */}
             <div className="text-white text-sm bg-black/60 px-4 py-1.5 rounded-full">

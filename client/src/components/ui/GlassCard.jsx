@@ -1,6 +1,7 @@
 /**
- * GlassCard — Liquid glass surface wrapper component.
- * Uses CSS variables so it automatically adapts to dark/light mode with sharp contrast.
+ * GlassCard — the standard content card: a solid surface with a hairline border.
+ * (Frosted glass is kept for floating layers only: navigation, dialogs, map controls.)
+ * Uses CSS variables so it adapts to dark and light mode.
  * @param {'default'|'subtle'|'strong'|'interactive'} [variant]
  */
 export function GlassCard({
@@ -29,10 +30,8 @@ export function GlassCard({
       onClick={onClick}
       style={{
         background: variantBg[variant] || 'var(--bg-card)',
-        backdropFilter: 'blur(20px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(160%)',
         border: '1px solid var(--bg-card-border)',
-        borderRadius: '20px',
+        borderRadius: '16px',
         boxShadow: 'var(--shadow)',
         color: 'var(--text-primary)',
         ...style,

@@ -23,7 +23,6 @@ import LandslideOverlay      from '../components/emergency/LandslideOverlay';
 import { ZonePolygons }          from '../components/emergency/ZonePolygons';
 import { MapLayerControls }      from '../components/emergency/MapLayerControls';
 import { initFloodAlertNotifier } from '../services/floodAlertNotifier';
-import CCTVConfirmationPanel from '../components/emergency/CCTVConfirmationPanel';
 import HyperlocalAlert from '../components/emergency/HyperlocalAlert';
 import EvacuationRouter from '../components/evacuation/EvacuationRouter';
 
@@ -61,11 +60,20 @@ function MapFitBounds({ positions }) {
   return null;
 }
 
+// Short names that fit on the map's zone chips
+const ZONE_SHORT = {
+  'Mandakini North Bank': 'North Bank',
+  'Temple Complex Plaza': 'Temple Complex',
+  'Rambara Bridge Approach': 'Rambara Bridge',
+  'Gaurikund Base Transit': 'Gaurikund Base',
+  'Sonprayag Confluence': 'Sonprayag Confluence',
+};
+
 // Quick zone selector pills — built from the live engine zones (A–E), never from fixed numbers
 function zonePills(risk) {
   return (risk?.zones || []).map((z) => ({
     id: z.legacyIds?.[0] || z.id,
-    label: `Zone ${z.code} · ${z.name.replace(/^Mandakini /, '').split(' ').slice(0, 2).join(' ')}`,
+    label: `Zone ${z.code} · ${ZONE_SHORT[z.name] || z.name.replace(/^Mandakini /, '').split(' ').slice(0, 2).join(' ')}`,
     badge: z.depthAtZoneM > 0 ? `${z.depthAtZoneM.toFixed(2)} m` : `${Math.round((z.loadRatio || 0) * 100)}% cap.`,
     level: z.level,
     coords: [z.lat, z.lng],
@@ -81,6 +89,7 @@ function MapUpdater({ center, zoom = 16.5 }) {
   }, [center, zoom, map]);
   return null;
 }
+
 
 import { useSearchParams } from 'react-router-dom';
 
@@ -368,7 +377,7 @@ export function EmergencyPage() {
         {/* Satellite Intelligence Panel */}
         <section>
           <div className="flex items-center gap-2 mb-4">
-            <Satellite size={16} className="text-indigo-500" />
+            <Satellite size={16} className="text-blue-500" />
             <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>Flood Intelligence</h2>
           </div>
           <GlassCard padding="p-5">
@@ -380,7 +389,6 @@ export function EmergencyPage() {
         <section>
           <FloodPredictionPanel
             zoneId={selectedZoneId}
-            zoneName={selectedZoneId}
             onPredictionLoad={(pred) => setFloodPrediction(pred)}
           />
           {floodPrediction?.history?.length > 0 && (
@@ -391,10 +399,6 @@ export function EmergencyPage() {
           )}
         </section>
 
-        {/* CCTV Confirmation Panel */}
-        <section>
-          <CCTVConfirmationPanel alertLevel={floodPrediction?.alertLevel} />
-        </section>
 
       </div>
 
@@ -412,7 +416,7 @@ export function EmergencyPage() {
               }`}
             >
               <Satellite size={13} />
-              <span>Tactical Operations Map</span>
+              <span>Flood map</span>
             </button>
             <button
               onClick={() => setViewMode('evacuation')}
@@ -573,7 +577,7 @@ export function EmergencyPage() {
           {mapLayers.landslideRisk && <LandslideOverlay zoneId={selectedZoneId} />}
 
           {/* User Location Marker */}
-          <Marker position={[location.lat, location.lng]}>
+          <Marker position={[location.lat, location.lng]} title="Your location">
             <Popup>
               <div className="text-center font-semibold">Your Location</div>
             </Popup>
